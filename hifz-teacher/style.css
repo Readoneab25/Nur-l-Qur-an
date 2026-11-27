@@ -68,3 +68,7 @@ button:active{transform:none}
 @media(max-width:640px){.live-info{grid-template-columns:minmax(0,1fr) auto}.live-stat{min-width:54px}.live-feedback p{font-size:.82rem}.panel::before{height:34%}}
 @media(orientation:portrait){.app-shell{max-width:760px}}
 @media(prefers-reduced-motion:reduce){.panel::before,.now-playing::before,.live-info::before,.name-card::before{display:none}}
+
+/* Keep the glass effect still: no tilt, rotation, parallax or floating movement. */
+.panel,.now-playing,.live-info,.name-card{transform:none!important;animation:none!important}
+@media(max-width:640px){.main-nav{transform:none!important;animation:none!important}}
