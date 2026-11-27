@@ -1,217 +1,251 @@
-const ayahs = [
-  ["بِسْمِ", "اللَّهِ", "الرَّحْمَٰنِ", "الرَّحِيمِ"],
-  ["الْحَمْدُ", "لِلَّهِ", "رَبِّ", "الْعَالَمِينَ"],
-  ["الرَّحْمَٰنِ", "الرَّحِيمِ"],
-  ["مَالِكِ", "يَوْمِ", "الدِّينِ"],
-  ["إِيَّاكَ", "نَعْبُدُ", "وَإِيَّاكَ", "نَسْتَعِينُ"],
-  ["اهْدِنَا", "الصِّرَاطَ", "الْمُسْتَقِيمَ"],
-  ["صِرَاطَ", "الَّذِينَ", "أَنْعَمْتَ", "عَلَيْهِمْ", "غَيْرِ", "الْمَغْضُوبِ", "عَلَيْهِمْ", "وَلَا", "الضَّالِّينَ"]
-];
+// Uses the exact Qur'an text API source used by Nur-l-Qur'an (text.html).
+const API = "https://api.alquran.cloud/v1";
+const $ = id => document.getElementById(id);
+let allSurahs = [], currentSurah = null, ayahs = [], mode = "memorize";
+let ayahIndex = 0, wordIndex = 0, mistakes = 0, recognition = null, listening = false, silenceTimer = null;
+const cache = new Map();
 
-const $ = (id) => document.getElementById(id);
-const homePage = $("homePage"), lessonPage = $("lessonPage");
-const wordsEl = $("words"), emptyMessage = $("emptyMessage");
-let mode = "memorize", ayahIndex = 0, wordIndex = 0, mistakes = 0;
-let recognition = null, listening = false, silenceTimer = null;
+async function loadSurahs() {
+  try {
+    const r = await fetch(API + "/surah");
+    if (!r.ok) throw new Error("Surah list request failed");
+    const j = await r.json();
+    if (j.code !== 200 || !Array.isArray(j.data)) throw new Error("Invalid response");
+    allSurahs = j.data;
+    $("loadStatus").textContent = "Choose any of the 114 Surahs to begin.";
+    renderSurahs(allSurahs);
+  } catch (e) {
+    console.error(e);
+    $("loadStatus").textContent = "Could not load Surahs. Check your internet connection and reload.";
+  }
+}
 
-function showHome() {
-  stopListening();
-  lessonPage.classList.add("hidden");
-  homePage.classList.remove("hidden");
+function renderSurahs(list) {
+  const root = $("surahList");
+  root.replaceChildren();
+  list.forEach(s => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "surah-card";
+    const num = document.createElement("span");
+    num.className = "surah-number";
+    num.textContent = s.number;
+    const info = document.createElement("span");
+    info.className = "surah-info";
+    const name = document.createElement("strong");
+    name.textContent = s.englishName;
+    const detail = document.createElement("small");
+    detail.textContent = s.name + " • " + s.numberOfAyahs + " ayahs • " + s.revelationType;
+    info.append(name, detail);
+    const arrow = document.createElement("span");
+    arrow.className = "surah-arrow";
+    arrow.textContent = "›";
+    card.append(num, info, arrow);
+    card.addEventListener("click", () => openSurah(s));
+    root.append(card);
+  });
 }
-function startLesson(nextMode) {
-  mode = nextMode;
-  ayahIndex = 0;
-  homePage.classList.add("hidden");
-  lessonPage.classList.remove("hidden");
-  $("modeLabel").textContent = mode === "memorize" ? "MEMORIZE MODE" : "PRACTICE MODE";
-  $("lessonInstruction").textContent = mode === "memorize" ? "Say each word from memory." : "Read the words as you say them.";
-  renderAyah();
+
+async function openSurah(s) {
+  $("loadStatus").textContent = "Loading " + s.englishName + "...";
+  try {
+    let data = cache.get(s.number);
+    if (!data) {
+      const r = await fetch(API + "/surah/" + s.number + "/quran-uthmani");
+      if (!r.ok) throw new Error("Surah text request failed");
+      const j = await r.json();
+      if (j.code !== 200 || !j.data || !Array.isArray(j.data.ayahs)) throw new Error("Invalid ayah data");
+      data = j.data;
+      cache.set(s.number, data);
+    }
+    currentSurah = data;
+    ayahs = data.ayahs.map(a => ({ number:a.numberInSurah, text:a.text, words:a.text.trim().split(/\s+/).filter(Boolean) }));
+    ayahIndex = 0;
+    $("homePage").classList.add("hidden");
+    $("lessonPage").classList.remove("hidden");
+    $("modeLabel").textContent = mode === "memorize" ? "MEMORIZE MODE" : "PRACTICE MODE";
+    $("lessonInstruction").textContent = mode === "memorize"
+      ? "Recite each word from memory. Correct words appear as you go."
+      : "Read the visible ayah aloud, one word at a time.";
+    renderAyah();
+    window.scrollTo(0, 0);
+  } catch (e) {
+    console.error(e);
+    $("loadStatus").textContent = "Could not load this Surah. Check your connection and try again.";
+  }
 }
+
+function setMode(next) {
+  mode = next;
+  $("memorizeHomeBtn").classList.toggle("selected-mode", mode === "memorize");
+  $("practiceHomeBtn").classList.toggle("selected-mode", mode === "practice");
+  $("memorizeHomeBtn").setAttribute("aria-pressed", String(mode === "memorize"));
+  $("practiceHomeBtn").setAttribute("aria-pressed", String(mode === "practice"));
+}
+
+function makeWord(text, index) {
+  const span = document.createElement("span");
+  span.className = "word";
+  span.textContent = text;
+  span.dataset.index = index;
+  return span;
+}
+
+function showAcceptedWords() {
+  $("words").replaceChildren();
+  const list = ayahs[ayahIndex].words;
+  for (let i = 0; i < wordIndex; i++) {
+    const el = makeWord(list[i], i);
+    el.classList.add("correct");
+    $("words").append(el);
+  }
+  $("emptyMessage").classList.toggle("hidden", wordIndex > 0);
+}
+
 function renderAyah() {
   stopListening();
   wordIndex = 0;
   mistakes = 0;
-  $("ayahTitle").textContent = `Surah Al-Fatiha - Ayah ${ayahIndex + 1} of 7`;
+  const a = ayahs[ayahIndex];
+  $("ayahTitle").textContent = "Surah " + currentSurah.englishName + " — Ayah " + a.number + " of " + currentSurah.numberOfAyahs;
   $("completePanel").classList.add("hidden");
   $("feedback").textContent = "";
   $("hintText").textContent = "";
   $("statusText").textContent = "Tap Start Listening when you are ready.";
-  wordsEl.innerHTML = "";
-  const ayah = ayahs[ayahIndex];
-  emptyMessage.classList.toggle("hidden", mode === "practice");
-  if (mode === "practice") {
-    ayah.forEach((word, i) => wordsEl.appendChild(makeWord(word, i)));
-  } else {
-    showAcceptedWords();
-  }
+  $("words").replaceChildren();
+  $("emptyMessage").classList.toggle("hidden", mode === "practice");
+  if (mode === "practice") a.words.forEach((w,i) => $("words").append(makeWord(w,i)));
+  else showAcceptedWords();
 }
-function makeWord(word, index) {
-  const span = document.createElement("span");
-  span.className = "word";
-  span.textContent = word;
-  span.dataset.index = index;
-  return span;
-}
-function showAcceptedWords() {
-  wordsEl.innerHTML = "";
-  for (let i = 0; i < wordIndex; i++) {
-    const span = makeWord(ayahs[ayahIndex][i], i);
-    span.classList.add("correct");
-    wordsEl.appendChild(span);
-  }
-  emptyMessage.classList.toggle("hidden", wordIndex > 0);
-}
-function normalizeArabic(value) {
-  return value.toLowerCase()
+
+function normalizeArabic(s) {
+  return s.toLowerCase()
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/[.,،؛:!?؟]/g, "")
-    .trim();
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي")
+    .replace(/[.,،؛:!?؟۞]/g, "").trim();
 }
-function findTarget(transcript) {
-  const heard = normalizeArabic(transcript).split(/\s+/).filter(Boolean);
-  const expected = normalizeArabic(ayahs[ayahIndex][wordIndex]);
-  return heard.some(token => token === expected);
-}
-function playDing() {
+
+function ding() {
   try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.value = 0.07;
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.13);
-    osc.onended = () => ctx.close();
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    const c = new C(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = 880; g.gain.value = 0.06;
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.12);
+    o.onended = () => c.close();
   } catch (_) {}
 }
+
 function resetSilenceTimer() {
   clearTimeout(silenceTimer);
   silenceTimer = setTimeout(() => {
-    if (!listening || mode !== "memorize" || wordIndex >= ayahs[ayahIndex].length) return;
-    const firstLetter = ayahs[ayahIndex][wordIndex].trim().charAt(0);
-    $("hintText").textContent = `Hint: ${firstLetter} ...`;
+    if (!listening || wordIndex >= ayahs[ayahIndex].words.length) return;
+    $("hintText").textContent = "Hint: " + ayahs[ayahIndex].words[wordIndex].charAt(0) + " ...";
     $("statusText").textContent = "Take your time. Try the word again.";
   }, 5000);
 }
+
+function acceptWord() {
+  const i = wordIndex++;
+  ding();
+  $("feedback").textContent = "";
+  $("hintText").textContent = "";
+  if (mode === "memorize") showAcceptedWords();
+  else {
+    const el = $("words").querySelector('[data-index="' + i + '"]');
+    if (el) { el.classList.remove("wrong"); el.classList.add("correct"); }
+  }
+  if (wordIndex >= ayahs[ayahIndex].words.length) finishAyah();
+  else { $("statusText").textContent = "Correct! Continue with the next word."; resetSilenceTimer(); }
+}
+
 function handleTranscript(transcript) {
-  if (!listening || wordIndex >= ayahs[ayahIndex].length) return;
+  if (!listening || wordIndex >= ayahs[ayahIndex].words.length) return;
+  const heard = normalizeArabic(transcript).split(/\s+/).filter(Boolean);
+  if (!heard.length) return;
   clearTimeout(silenceTimer);
-  const expected = ayahs[ayahIndex][wordIndex];
-  const isCorrect = findTarget(transcript);
-  if (mode === "memorize") {
-    if (isCorrect) {
-      $("feedback").textContent = "";
-      $("hintText").textContent = "";
-      wordIndex++;
-      playDing();
-      showAcceptedWords();
-      if (wordIndex === ayahs[ayahIndex].length) finishAyah();
-      else {
-        $("statusText").textContent = "Correct! Now say the next word.";
-        resetSilenceTimer();
-      }
-    } else {
+  for (const token of heard) {
+    if (wordIndex >= ayahs[ayahIndex].words.length) break;
+    const expected = normalizeArabic(ayahs[ayahIndex].words[wordIndex]);
+    if (token === expected) acceptWord();
+    else {
       mistakes++;
-      showAcceptedWords();
-      const bad = makeWord(expected, wordIndex);
-      bad.classList.add("wrong");
-      wordsEl.appendChild(bad);
-      $("feedback").textContent = `You said: ${transcript} — Correct is: ${expected}`;
-      $("statusText").textContent = "Try that same word again.";
+      if (mode === "memorize") {
+        showAcceptedWords();
+        const wrong = makeWord(ayahs[ayahIndex].words[wordIndex], wordIndex);
+        wrong.classList.add("wrong");
+        $("words").append(wrong);
+      } else {
+        const el = $("words").querySelector('[data-index="' + wordIndex + '"]');
+        if (el) el.classList.add("wrong");
+      }
+      $("feedback").textContent = "Heard: " + transcript + " • Try the highlighted word again.";
+      $("statusText").textContent = "Not quite. Try the same word again.";
       resetSilenceTimer();
-    }
-  } else {
-    const current = wordsEl.querySelector(`[data-index="${wordIndex}"]`);
-    if (isCorrect) {
-      current.classList.remove("wrong");
-      current.classList.add("correct");
-      wordIndex++;
-      playDing();
-      $("feedback").textContent = "";
-      if (wordIndex === ayahs[ayahIndex].length) finishAyah();
-      else $("statusText").textContent = "Good! Continue with the next word.";
-    } else {
-      mistakes++;
-      if (current) {
-        current.classList.remove("correct");
-        current.classList.add("wrong");
-      }
-      $("feedback").textContent = `You said: ${transcript} — Correct is: ${expected}`;
-      $("statusText").textContent = "Try the highlighted word again.";
+      break;
     }
   }
 }
+
 function finishAyah() {
   stopListening();
   $("completePanel").classList.remove("hidden");
-  $("completeTitle").textContent = `Masha Allah! Ayah ${ayahIndex + 1} Complete!`;
-  $("scoreText").textContent = `${ayahs[ayahIndex].length} / ${ayahs[ayahIndex].length} Words Correct, ${mistakes} Mistake${mistakes === 1 ? "" : "s"}`;
-  $("nextBtn").textContent = ayahIndex === 6 ? "Finish Al-Fatiha" : "Next Ayah →";
-  $("statusText").textContent = "You completed this Ayah.";
+  $("completeTitle").textContent = "Masha Allah! Ayah " + ayahs[ayahIndex].number + " complete!";
+  $("scoreText").textContent = ayahs[ayahIndex].words.length + " words completed • " + mistakes + " mistake" + (mistakes === 1 ? "" : "s");
+  $("nextBtn").textContent = ayahIndex + 1 < ayahs.length ? "Next Ayah →" : "Finish Surah";
+  $("statusText").textContent = "You completed this ayah.";
 }
+
 function makeRecognition() {
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) return null;
-  const rec = new SpeechRecognition();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const rec = new SR();
   rec.lang = "ar-SA";
   rec.continuous = true;
   rec.interimResults = true;
-  rec.onresult = (event) => {
+  rec.onresult = event => {
     let finalText = "";
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const result = event.results[i];
-      if (result[0] && result[0].transcript) {
-        if (result.isFinal) finalText += result[0].transcript + " ";
-        else if (result[0].transcript.trim()) {
-          $("statusText").textContent = `Listening: ${result[0].transcript}`;
-          resetSilenceTimer();
-        }
+      if (!result[0] || !result[0].transcript) continue;
+      if (result.isFinal) finalText += result[0].transcript + " ";
+      else {
+        $("statusText").textContent = "Listening: " + result[0].transcript;
+        resetSilenceTimer();
       }
     }
     if (finalText.trim()) handleTranscript(finalText.trim());
   };
-  rec.onerror = (event) => {
+  rec.onerror = event => {
     $("statusText").textContent = event.error === "not-allowed"
-      ? "Microphone permission was not allowed. Check your browser settings."
-      : `Listening problem: ${event.error}. Tap Start Listening to try again.`;
+      ? "Microphone permission was not allowed. Check browser settings."
+      : "Listening problem: " + event.error + ". Tap Start Listening to try again.";
     stopListening();
   };
   rec.onend = () => {
-    if (listening) {
-      try { rec.start(); } catch (_) {}
-    }
+    if (listening && recognition === rec) { try { rec.start(); } catch (_) {} }
   };
   return rec;
 }
+
 function startListening() {
-  if (listening) {
-    stopListening();
-    return;
-  }
+  if (listening) { stopListening(); return; }
   recognition = makeRecognition();
-  if (!recognition) {
-    $("statusText").textContent = "Voice listening is not supported in this browser. Try Chrome.";
-    return;
-  }
+  if (!recognition) { $("statusText").textContent = "Voice listening is not supported. Please try Chrome."; return; }
   listening = true;
   $("listenBtn").textContent = "Listening... Tap To Stop";
   $("listenBtn").classList.add("listening");
-  $("statusText").textContent = "Listening in Arabic. Say the next word clearly.";
+  $("statusText").textContent = "Listening in Arabic. Recite the next word.";
   resetSilenceTimer();
-  try {
-    recognition.start();
-  } catch (_) {
+  try { recognition.start(); }
+  catch (_) {
     listening = false;
     $("listenBtn").textContent = "🎙 Start Listening";
     $("listenBtn").classList.remove("listening");
     $("statusText").textContent = "Could not start the microphone. Please try again.";
   }
 }
+
 function stopListening() {
   listening = false;
   clearTimeout(silenceTimer);
@@ -223,35 +257,35 @@ function stopListening() {
   $("listenBtn").textContent = "🎙 Start Listening";
   $("listenBtn").classList.remove("listening");
 }
-function resetCurrent() {
+
+function showHome() {
   stopListening();
-  renderAyah();
+  $("lessonPage").classList.add("hidden");
+  $("homePage").classList.remove("hidden");
+  $("completePanel").classList.add("hidden");
+  window.scrollTo(0,0);
 }
-$("memorizeHomeBtn").addEventListener("click", () => startLesson("memorize"));
-$("practiceHomeBtn").addEventListener("click", () => startLesson("practice"));
-$("surahCard").addEventListener("click", () => startLesson("memorize"));
+
+$("memorizeHomeBtn").addEventListener("click", () => setMode("memorize"));
+$("practiceHomeBtn").addEventListener("click", () => setMode("practice"));
 $("homeBackBtn").addEventListener("click", showHome);
 $("listenBtn").addEventListener("click", startListening);
+$("resetBtn").addEventListener("click", renderAyah);
 $("hintBtn").addEventListener("click", () => {
-  if (wordIndex >= ayahs[ayahIndex].length) return;
-  $("hintText").textContent = `Hint: ${ayahs[ayahIndex][wordIndex].trim().charAt(0)} ...`;
+  const list = ayahs[ayahIndex] && ayahs[ayahIndex].words;
+  if (list && wordIndex < list.length) $("hintText").textContent = "Hint: " + list[wordIndex].charAt(0) + " ...";
 });
-$("resetBtn").addEventListener("click", resetCurrent);
-let surahFinished = false;
 $("nextBtn").addEventListener("click", () => {
-  if (surahFinished) {
-    surahFinished = false;
-    showHome();
-    return;
-  }
-  if (ayahIndex === 6) {
-    stopListening();
-    surahFinished = true;
-    $("completeTitle").textContent = "You Finished Al-Fatiha! Alhamdulillah!";
-    $("scoreText").textContent = "You completed all 7 Ayahs.";
-    $("nextBtn").textContent = "Back to Home";
-  } else {
-    ayahIndex++;
-    renderAyah();
-  }
+  if (ayahIndex + 1 < ayahs.length) { ayahIndex++; renderAyah(); }
+  else showHome();
 });
+$("surahSearch").addEventListener("input", event => {
+  const q = event.target.value.trim().toLowerCase();
+  renderSurahs(allSurahs.filter(s =>
+    String(s.number).includes(q) || s.englishName.toLowerCase().includes(q) ||
+    s.name.toLowerCase().includes(q) || s.englishNameTranslation.toLowerCase().includes(q)
+  ));
+});
+
+setMode("memorize");
+loadSurahs();
