@@ -11,12 +11,26 @@ const CACHE_PREFIX = "hifz-teacher-surah-v1-";
 function safeGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
 function safeSet(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
 async function fetchJson(url, timeoutMs=15000) {
+  const cacheName = "hifz-quran-api-v1";
+  let cache = null;
+  try { if ("caches" in window) cache = await caches.open(cacheName); } catch (_) {}
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {signal:controller.signal, cache:"no-cache"});
     if (!response.ok) throw new Error("HTTP " + response.status);
+    if (cache && response.type !== "opaque") {
+      try { await cache.put(url, response.clone()); } catch (e) { console.warn("Quran cache storage unavailable.",e); }
+    }
     return await response.json();
+  } catch (networkError) {
+    if (cache) {
+      try {
+        const saved = await cache.match(url);
+        if (saved) return await saved.json();
+      } catch (_) {}
+    }
+    throw networkError;
   } finally { clearTimeout(timer); }
 }
 const audio = $("referenceAudio");
@@ -193,7 +207,7 @@ function markUnconfirmed(raw, confidence) {
   const expected=ayahs[ayahIndex].words[wordIndex];
   $("feedback").textContent="I couldn't confirm this word. Expected: "+expected+" • Heard: "+raw+". The speech service may have misheard you.";
   $("statusText").textContent="No word was skipped. Try again, or listen to the reference.";
-  $("recognitionQuality").textContent=Number.isFinite(confidence)?"Recognition confidence: "+Math.round(confidence*100)+"% (not a pronunciation score)":"Recognition confidence was not supplied by your browser.";
+  $("recognitionQuality").textContent=Number.isFinite(confidence)?"Browser confidence: "+Math.round(confidence*100)+"% (not a Tajweed or pronunciation score)":"Your browser does not provide a confidence value.";
   updateProgress();
 }
 function matchPhrase(tokens) {
@@ -227,9 +241,10 @@ function processCandidates(candidates) {
   choices.sort((x,y)=>(y.match.count-x.match.count)||((Number.isFinite(y.confidence)?y.confidence:-1)-(Number.isFinite(x.confidence)?x.confidence:-1)));
   const best=choices[0];
   $("liveTranscript").textContent=best.raw;
-  $("recognitionQuality").textContent=Number.isFinite(best.confidence)?"Recognition confidence: "+Math.round(best.confidence*100)+"% (not a pronunciation score)":"Recognition confidence was not supplied by your browser.";
+  $("recognitionQuality").textContent=Number.isFinite(best.confidence)?"Browser confidence: "+Math.round(best.confidence*100)+"% (not a Tajweed or pronunciation score)":"Your browser does not provide a confidence value.";
   clearTimeout(silenceTimer);
-  if(Number.isFinite(best.confidence)&&best.confidence<0.35) {markUnconfirmed(best.raw,best.confidence);resetHintTimer();return;}
+  // Confidence values vary widely by browser and are not a pronunciation grade.
+  // Exact transcript matching is the only condition that advances the ayah.
   if(best.match.count>0) {
     currentWordUnconfirmed=false;
     for(let i=0;i<best.match.count;i++) {
