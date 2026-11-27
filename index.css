@@ -1,1 +1,216 @@
-PLACEHOLDER_WILL_FAIL
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+}
+body {
+  background-color: rgb(20, 65, 20);
+  color: #e8ffe8;
+  min-height: 100vh;
+}
+
+/* Header */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #000;
+  color: #ffd700;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.site-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffd700;
+}
+.site-title strong { color: #ffe566; }
+.salawat {
+  margin: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: gold;
+  color: #003300;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+.menu-toggle, .menu-close {
+  background: transparent;
+  border: 1px solid #ffd700;
+  color: #ffd700;
+  font-size: 1.4rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.main-nav-root ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.main-nav-root a {
+  color: #cff8cf;
+  text-decoration: none;
+  font-weight: 600;
+}
+.main-nav-root a:hover { color: gold; }
+.main-nav-root a.cta {
+  background: #ffd700;
+  color: #003300;
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+.read-now-btn {
+  background: #ffd700;
+  color: #003300;
+  font-weight: 800;
+  padding: 10px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+/* Hero */
+.s1 {
+  text-align: center;
+  margin-top: 24px;
+  padding: 0 16px;
+}
+.s1 h1 {
+  font-size: clamp(2.5rem, 10vw, 5.5rem);
+  color: gold;
+  padding-top: 40px;
+  margin: 0;
+}
+.s1 h2 {
+  font-size: clamp(1.1rem, 3vw, 1.8rem);
+  color: rgb(207, 248, 207);
+  margin: 12px 0 24px;
+}
+.quote-card {
+  width: min(70%, 720px);
+  margin: 24px auto 0;
+  min-height: 220px;
+  text-align: center;
+  background-color: rgb(2, 26, 2);
+  border-radius: 20px;
+  border: 2px solid gold;
+  padding: 28px 20px;
+}
+.quote-card h2 {
+  color: white;
+  line-height: 1.5;
+  margin: 0;
+  font-size: clamp(1rem, 2.5vw, 1.4rem);
+}
+.quote-card p {
+  color: gold;
+  margin-top: 28px;
+}
+
+/* Feature cards */
+.s2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  padding: 40px 16px 48px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+.feature-card {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+  background: rgba(1, 8, 1, 0.91);
+  border: 1px solid gold;
+  border-radius: 16px;
+  padding: 28px 14px 22px;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.feature-card:hover {
+  background: rgb(9, 39, 9);
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.25);
+}
+.feature-card .icon {
+  font-size: 1.9rem;
+  display: block;
+  margin-bottom: 10px;
+}
+.feature-card h4 {
+  margin: 6px 0;
+  color: rgb(207, 248, 207);
+  font-size: 1.15rem;
+}
+.feature-card p {
+  margin: 0;
+  color: rgb(79, 145, 112);
+  font-size: 0.95rem;
+}
+
+/* Footer */
+.site-footer {
+  background: rgba(1, 8, 1, 0.91);
+  color: rgb(110, 231, 183);
+  text-align: center;
+  padding: 36px 16px;
+  border-top: 2px solid rgb(79, 145, 112);
+  font-size: 0.95rem;
+}
+.site-footer .credit {
+  margin-top: 10px;
+  opacity: 0.9;
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .menu-toggle { display: inline-flex; }
+  .menu-close:not([hidden]) { display: inline-flex; }
+  .read-now-btn { display: none; }
+  .main-nav-root {
+    display: none;
+    width: 100%;
+    background: #0a1f0a;
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .main-nav-root.open { display: block; }
+  .main-nav-root ul {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .main-nav-root a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+  .main-nav-root a:hover { background: rgba(255, 215, 0, 0.12); }
+  .s2 { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .s2 { grid-template-columns: 1fr; }
+  .feature-card { max-width: 100%; }
+}
