@@ -1,32 +1,48 @@
-document.getElementById("tog").onclick = function(){
-    document.getElementById("cont").style.margin = "0 50%"
-    document.getElementById("tog").style.display = "none"
-    document.getElementById("to").style.display = "flex"
-}
-document.getElementById("to").onclick = function(){
-    document.getElementById("cont").style.margin = "0 100%"
-    document.getElementById("tog").style.display = "flex"
-    document.getElementById("to").style.display = "none"
-}
-document.getElementById("s1").onclick = function(){
-    document.getElementById("cont").style.margin = "0 100%"
-    document.getElementById("tog").style.display = "flex"
-    document.getElementById("to").style.display = "none"
-}
-document.getElementById("s2").onclick = function(){
-    document.getElementById("cont").style.margin = "0 100%"
-    document.getElementById("tog").style.display = "flex"
-    document.getElementById("to").style.display = "none"
-}
-document.getElementById("contact").onclick = function(){
-    window.location.href = "https://wa.me/+2349138907913"
-}
-document.getElementById("sur").onclick = function(){
-    window.location.href = "text.html"
-}
-document.getElementById("re").onclick = function(){
-    window.location.href = "de.html"
-}
-document.getElementById("na").onclick = function(){
-    window.location.href = "name.html"
-}
+(function () {
+  const cont = document.getElementById("cont");
+  const tog = document.getElementById("tog");
+  const to = document.getElementById("to");
+  const contact = document.getElementById("contact");
+
+  function openMenu() {
+    if (!cont) return;
+    cont.classList.add("open");
+    if (tog) {
+      tog.hidden = true;
+      tog.setAttribute("aria-expanded", "true");
+    }
+    if (to) to.hidden = false;
+  }
+
+  function closeMenu() {
+    if (!cont) return;
+    cont.classList.remove("open");
+    if (tog) {
+      tog.hidden = false;
+      tog.setAttribute("aria-expanded", "false");
+    }
+    if (to) to.hidden = true;
+  }
+
+  if (tog) tog.addEventListener("click", openMenu);
+  if (to) to.addEventListener("click", closeMenu);
+
+  // Close menu when a nav link is chosen (mobile)
+  if (cont) {
+    cont.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", closeMenu);
+    });
+  }
+
+  // Close when clicking the hero sections
+  ["s1", "s2"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", closeMenu);
+  });
+
+  if (contact) {
+    contact.addEventListener("click", function () {
+      window.location.href = "https://wa.me/2349138907913";
+    });
+  }
+})();
