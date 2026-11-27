@@ -1,367 +1,167 @@
-// Hifz Teacher: Quran text and reference audio use the same AlQuran.cloud source as Nur-l-Qur'an.
-// Browser speech recognition tracks words; it does not certify Tajweed.
-const API = "https://api.alquran.cloud/v1";
-const $ = id => document.getElementById(id);
-let allSurahs = [], currentSurah = null, ayahs = [], mode = "memorize";
-let ayahIndex = 0, wordIndex = 0, ayahUnconfirmed = 0, sessionUnconfirmed = 0, sessionCorrect = 0;
-let recognition = null, listening = false, silenceTimer = null, restartTimer = null, recognitionRestarts = 0;
-let repeatAudio = false, processedResults = new Set(), surahCache = new Map(), recitersLoaded = false;
-let currentWordUnconfirmed = false;
-const CACHE_PREFIX = "hifz-teacher-surah-v1-";
-function safeGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
-function safeSet(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
-async function fetchJson(url, timeoutMs=15000) {
-  const cacheName = "hifz-quran-api-v1";
-  let cache = null;
-  try { if ("caches" in window) cache = await caches.open(cacheName); } catch (_) {}
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, {signal:controller.signal, cache:"no-cache"});
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    if (cache && response.type !== "opaque") {
-      try { await cache.put(url, response.clone()); } catch (e) { console.warn("Quran cache storage unavailable.",e); }
-    }
-    return await response.json();
-  } catch (networkError) {
-    if (cache) {
-      try {
-        const saved = await cache.match(url);
-        if (saved) return await saved.json();
-      } catch (_) {}
-    }
-    throw networkError;
-  } finally { clearTimeout(timer); }
+"use strict";
+const API="https://api.alquran.cloud/v1";
+const $=id=>document.getElementById(id);
+let surahs=[],currentHifz=null,hifzWords=[],hifzCursor=0,confirmed=0,alerts=0,recognition=null,listening=false,recognitionGeneration=0,lastAlertAt=0,lastFinalIndex=-1;
+let audioAyahs=[],audioIndex=0,audioSurah=null,audioPlaying=false;
+const audioEl=$("surahAudio");
+const namesOfAllah = [
+  { arabic: "ٱلرَّحْمَـٰنُ", transliteration: "Ar-Rahman", meaning: "The Most Gracious", info: "The One who has mercy upon the entire creation" },
+  { arabic: "ٱلرَّحِيمُ", transliteration: "Ar-Rahim", meaning: "The Most Merciful", info: "The One who has special mercy for the believers" },
+  { arabic: "ٱلْمَلِكُ", transliteration: "Al-Malik", meaning: "The Sovereign King", info: "The absolute Owner and Ruler of everything" },
+  { arabic: "ٱلْقُدُّوسُ", transliteration: "Al-Quddus", meaning: "The Most Holy", info: "Free from all imperfections and defects" },
+  { arabic: "ٱلسَّلَـٰمُ", transliteration: "As-Salam", meaning: "The Source of Peace", info: "The One free from any defects or flaws" },
+  { arabic: "ٱلْمُؤْمِنُ", transliteration: "Al-Mu'min", meaning: "The Giver of Faith", info: "The One who grants security and faith" },
+  { arabic: "ٱلْمُهَيْمِنُ", transliteration: "Al-Muhaymin", meaning: "The Guardian", info: "The One who watches over and protects everything" },
+  { arabic: "ٱلْعَزِيزُ", transliteration: "Al-Aziz", meaning: "The Almighty", info: "The Invincible, the All-Powerful" },
+  { arabic: "ٱلْجَبَّارُ", transliteration: "Al-Jabbar", meaning: "The Compeller", info: "The One who repairs and reforms" },
+  { arabic: "ٱلْمُتَكَبِّرُ", transliteration: "Al-Mutakabbir", meaning: "The Supreme", info: "The One exalted above all creation" },
+  { arabic: "ٱلْخَـٰلِقُ", transliteration: "Al-Khaliq", meaning: "The Creator", info: "The One who brings everything into existence" },
+  { arabic: "ٱلْبَارِئُ", transliteration: "Al-Bari'", meaning: "The Maker", info: "The One who creates without precedent" },
+  { arabic: "ٱلْمُصَوِّرُ", transliteration: "Al-Musawwir", meaning: "The Fashioner", info: "The One who gives shape and form" },
+  { arabic: "ٱلْغَفَّارُ", transliteration: "Al-Ghaffar", meaning: "The All-Forgiving", info: "The One who forgives repeatedly" },
+  { arabic: "ٱلْقَهَّارُ", transliteration: "Al-Qahhar", meaning: "The Subduer", info: "The One who dominates everything" },
+  { arabic: "ٱلْوَهَّابُ", transliteration: "Al-Wahhab", meaning: "The Bestower", info: "The Giver of gifts without expectation" },
+  { arabic: "ٱلرَّزَّاقُ", transliteration: "Ar-Razzaq", meaning: "The Provider", info: "The One who sustains and provides" },
+  { arabic: "ٱلْفَتَّاحُ", transliteration: "Al-Fattah", meaning: "The Opener", info: "The One who opens the doors of success" },
+  { arabic: "ٱلْعَلِيمُ", transliteration: "Al-Alim", meaning: "The All-Knowing", info: "The Knower of all things" },
+  { arabic: "ٱلْقَابِضُ", transliteration: "Al-Qabid", meaning: "The Constrictor", info: "The One who constricts provision" },
+  { arabic: "ٱلْبَاسِطُ", transliteration: "Al-Basit", meaning: "The Expander", info: "The One who expands provision" },
+  { arabic: "ٱلْخَافِضُ", transliteration: "Al-Khafid", meaning: "The Abaser", info: "The One who lowers the proud" },
+  { arabic: "ٱلرَّافِعُ", transliteration: "Ar-Rafi'", meaning: "The Exalter", info: "The One who raises the humble" },
+  { arabic: "ٱلْمُعِزُّ", transliteration: "Al-Mu'izz", meaning: "The Honorer", info: "The One who grants honor" },
+  { arabic: "ٱلْمُذِلُّ", transliteration: "Al-Mudhill", meaning: "The Humiliator", info: "The One who humiliates the arrogant" },
+  { arabic: "ٱلسَّمِيعُ", transliteration: "As-Sami'", meaning: "The All-Hearing", info: "The One who hears everything" },
+  { arabic: "ٱلْبَصِيرُ", transliteration: "Al-Basir", meaning: "The All-Seeing", info: "The One who sees everything" },
+  { arabic: "ٱلْحَكَمُ", transliteration: "Al-Hakam", meaning: "The Judge", info: "The ultimate Arbiter" },
+  { arabic: "ٱلْعَدْلُ", transliteration: "Al-Adl", meaning: "The Most Just", info: "Perfectly Just in rulings" },
+  { arabic: "ٱللَّطِيفُ", transliteration: "Al-Latif", meaning: "The Most Subtle", info: "The One who is kind and gentle" },
+  { arabic: "ٱلْخَبِيرُ", transliteration: "Al-Khabir", meaning: "The All-Aware", info: "Fully aware of everything" },
+  { arabic: "ٱلْحَلِيمُ", transliteration: "Al-Halim", meaning: "The Most Forbearing", info: "Patient with sinners" },
+  { arabic: "ٱلْعَظِيمُ", transliteration: "Al-Azim", meaning: "The Magnificent", info: "Immense in greatness" },
+  { arabic: "ٱلْغَفُورُ", transliteration: "Al-Ghafur", meaning: "The All-Forgiving", info: "Vast in forgiveness" },
+  { arabic: "ٱلشَّكُورُ", transliteration: "Ash-Shakur", meaning: "The Most Appreciative", info: "Rewards small deeds greatly" },
+  { arabic: "ٱلْعَلِيُّ", transliteration: "Al-Aliyy", meaning: "The Most High", info: "Exalted above all" },
+  { arabic: "ٱلْكَبِيرُ", transliteration: "Al-Kabir", meaning: "The Most Great", info: "Immense in majesty" },
+  { arabic: "ٱلْحَفِيظُ", transliteration: "Al-Hafiz", meaning: "The Preserver", info: "The One who protects and guards" },
+  { arabic: "ٱلْمُقِيتُ", transliteration: "Al-Muqit", meaning: "The Sustainer", info: "The One who provides nourishment" },
+  { arabic: "ٱلْحَسِيبُ", transliteration: "Al-Hasib", meaning: "The Reckoner", info: "Sufficient as accountant" },
+  { arabic: "ٱلْجَلِيلُ", transliteration: "Al-Jalil", meaning: "The Majestic", info: "Possessor of great majesty" },
+  { arabic: "ٱلْكَرِيمُ", transliteration: "Al-Karim", meaning: "The Most Generous", info: "Extremely generous" },
+  { arabic: "ٱلرَّقِيبُ", transliteration: "Ar-Raqib", meaning: "The Watchful", info: "Never unaware of anything" },
+  { arabic: "ٱلْمُجِيبُ", transliteration: "Al-Mujib", meaning: "The Responsive", info: "Answers prayers" },
+  { arabic: "ٱلْوَاسِعُ", transliteration: "Al-Wasi'", meaning: "The All-Encompassing", info: "His knowledge & mercy encompass all" },
+  { arabic: "ٱلْحَكِيمُ", transliteration: "Al-Hakim", meaning: "The Most Wise", info: "Perfect in wisdom" },
+  { arabic: "ٱلْوَدُودُ", transliteration: "Al-Wadud", meaning: "The Most Loving", info: "Loves His righteous servants" },
+  { arabic: "ٱلْمَجِيدُ", transliteration: "Al-Majid", meaning: "The Glorious", info: "Possessor of perfect glory" },
+  { arabic: "ٱلْبَاعِثُ", transliteration: "Al-Ba'ith", meaning: "The Resurrector", info: "Will raise the dead" },
+  { arabic: "ٱلشَّهِيدُ", transliteration: "Ash-Shahid", meaning: "The Witness", info: "Witness to everything" },
+  { arabic: "ٱلْحَقُّ", transliteration: "Al-Haqq", meaning: "The Truth", info: "The Real & True Existence" },
+  { arabic: "ٱلْوَكِيلُ", transliteration: "Al-Wakil", meaning: "The Trustee", info: "The best disposer of affairs" },
+  { arabic: "ٱلْقَوِيُّ", transliteration: "Al-Qawiyy", meaning: "The Most Strong", info: "Possessor of perfect strength" },
+  { arabic: "ٱلْمَتِينُ", transliteration: "Al-Matin", meaning: "The Firm", info: "Steadfast and solid" },
+  { arabic: "ٱلْوَلِيُّ", transliteration: "Al-Waliyy", meaning: "The Protecting Friend", info: "Guardian and ally of believers" },
+  { arabic: "ٱلْحَمِيدُ", transliteration: "Al-Hamid", meaning: "The Praiseworthy", info: "Worthy of all praise" },
+  { arabic: "ٱلْمُحْصِي", transliteration: "Al-Muhsi", meaning: "The Reckoner", info: "Keeps perfect count" },
+  { arabic: "ٱلْمُبْدِئُ", transliteration: "Al-Mubdi'", meaning: "The Originator", info: "Begins creation" },
+  { arabic: "ٱلْمُعِيدُ", transliteration: "Al-Mu'id", meaning: "The Restorer", info: "Brings back to life" },
+  { arabic: "ٱلْمُحْيِى", transliteration: "Al-Muhyi", meaning: "The Giver of Life", info: "Grants life" },
+  { arabic: "ٱلْمُمِيتُ", transliteration: "Al-Mumit", meaning: "The Bringer of Death", info: "Takes life" },
+  { arabic: "ٱلْحَىُّ", transliteration: "Al-Hayy", meaning: "The Ever-Living", info: "Never dies" },
+  { arabic: "ٱلْقَيُّومُ", transliteration: "Al-Qayyum", meaning: "The Self-Subsisting", info: "Sustains everything" },
+  { arabic: "ٱلْوَاجِدُ", transliteration: "Al-Wajid", meaning: "The Finder", info: "Never deprived" },
+  { arabic: "ٱلْمَاجِدُ", transliteration: "Al-Majid", meaning: "The Noble", info: "Possessor of perfect nobility" },
+  { arabic: "ٱلْوَاحِدُ", transliteration: "Al-Wahid", meaning: "The One", info: "Absolutely One" },
+  { arabic: "ٱلْأَحَدُ", transliteration: "Al-Ahad", meaning: "The Unique", info: "Indivisible Unity" },
+  { arabic: "ٱلصَّمَدُ", transliteration: "As-Samad", meaning: "The Eternal Refuge", info: "All depend on Him" },
+  { arabic: "ٱلْقَادِرُ", transliteration: "Al-Qadir", meaning: "The All-Powerful", info: "Complete ability" },
+  { arabic: "ٱلْمُقْتَدِرُ", transliteration: "Al-Muqtadir", meaning: "The Determiner", info: "Decides with power" },
+  { arabic: "ٱلْمُقَدِّمُ", transliteration: "Al-Muqaddim", meaning: "The Expediter", info: "Brings forward" },
+  { arabic: "ٱلْمُؤَخِّرُ", transliteration: "Al-Mu'akhkhir", meaning: "The Delayer", info: "Postpones" },
+  { arabic: "ٱلْأَوَّلُ", transliteration: "Al-Awwal", meaning: "The First", info: "Before everything" },
+  { arabic: "ٱلْآخِرُ", transliteration: "Al-Akhir", meaning: "The Last", info: "After everything" },
+  { arabic: "ٱلظَّاهِرُ", transliteration: "Az-Zahir", meaning: "The Manifest", info: "Clear through signs" },
+  { arabic: "ٱلْبَاطِنُ", transliteration: "Al-Batin", meaning: "The Hidden", info: "Hidden from sight" },
+  { arabic: "ٱلْوَالِي", transliteration: "Al-Wali", meaning: "The Governor", info: "Rules over all affairs" },
+  { arabic: "ٱلْمُتَعَالِي", transliteration: "Al-Muta'ali", meaning: "The Exalted", info: "Above all creation" },
+  { arabic: "ٱلْبَرُّ", transliteration: "Al-Barr", meaning: "The Source of Goodness", info: "Kind to His creation" },
+  { arabic: "ٱلتَّوَّابُ", transliteration: "At-Tawwab", meaning: "The Acceptor of Repentance", info: "Accepts sincere repentance" },
+  { arabic: "ٱلْمُنتَقِمُ", transliteration: "Al-Muntaqim", meaning: "The Avenger", info: "Takes revenge on oppressors" },
+  { arabic: "ٱلْعَفُوُّ", transliteration: "Al-Afuww", meaning: "The Pardoner", info: "Pardons completely" },
+  { arabic: "ٱلرَّءُوفُ", transliteration: "Ar-Ra'uf", meaning: "The Most Kind", info: "Extremely compassionate" },
+  { arabic: "مَالِكُ ٱلْمُلْكِ", transliteration: "Malik al-Mulk", meaning: "Owner of Sovereignty", info: "Absolute Owner of all dominion" },
+  { arabic: "ذُو ٱلْجَلَالِ وَٱلْإِكْرَامِ", transliteration: "Dhu al-Jalal wa al-Ikram", meaning: "Lord of Majesty and Honour", info: "Possessor of glory and generosity" },
+  { arabic: "ٱلْمُقْسِطُ", transliteration: "Al-Muqsit", meaning: "The Equitable", info: "Perfectly fair" },
+  { arabic: "ٱلْجَامِعُ", transliteration: "Al-Jami'", meaning: "The Gatherer", info: "Will gather creation" },
+  { arabic: "ٱلْغَنِيُّ", transliteration: "Al-Ghaniyy", meaning: "The Self-Sufficient", info: "Free of need" },
+  { arabic: "ٱلْمُغْنِي", transliteration: "Al-Mughni", meaning: "The Enricher", info: "Grants wealth" },
+  { arabic: "ٱلْمَانِعُ", transliteration: "Al-Mani'", meaning: "The Preventer", info: "Prevents harm" },
+  { arabic: "ٱلضَّارُّ", transliteration: "Ad-Darr", meaning: "The Afflicter", info: "Brings affliction" },
+  { arabic: "ٱلنَّافِعُ", transliteration: "An-Nafi'", meaning: "The Benefactor", info: "Grants benefit" },
+  { arabic: "ٱلنُّورُ", transliteration: "An-Nur", meaning: "The Light", info: "Light of the heavens and earth" },
+  { arabic: "ٱلْهَادِي", transliteration: "Al-Hadi", meaning: "The Guide", info: "Guides to truth" },
+  { arabic: "ٱلْبَدِيعُ", transliteration: "Al-Badi'", meaning: "The Incomparable", info: "Originator without model" },
+  { arabic: "ٱلْبَاقِي", transliteration: "Al-Baqi", meaning: "The Everlasting", info: "Never ends" },
+  { arabic: "ٱلْوَارِثُ", transliteration: "Al-Warith", meaning: "The Inheritor", info: "Everything returns to Him" },
+  { arabic: "ٱلرَّشِيدُ", transliteration: "Ar-Rashid", meaning: "The Guide to the Right Path", info: "Perfect in guidance" },
+  { arabic: "ٱلصَّبُورُ", transliteration: "As-Sabur", meaning: "The Most Patient", info: "Does not hasten punishment" }
+]
+const cache={get(k){try{return localStorage.getItem("nurquran:"+k)}catch(_){return null}},set(k,v){try{localStorage.setItem("nurquran:"+k,v)}catch(_){}}};
+async function getJson(url){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),18000);try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(j.code!==200)throw Error(j.status||"API error");return j.data}catch(e){throw e}finally{clearTimeout(timer)}}
+function safeText(el,value){el.textContent=value==null?"":String(value)}
+function setPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active-page",p.id===id));document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id!=="hifzPage")stopListening();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+function option(s){const o=document.createElement("option");o.value=s.number;o.textContent=s.number+". "+s.englishName+" — "+s.name;return o}
+async function init(){
+ try{surahs=await getJson(API+"/surah");["hifzSurah","readSurah","audioSurah"].forEach(id=>{const sel=$(id);sel.replaceChildren(...surahs.map(option))});safeText($("readerStatus"),"114 Surahs available.");await openHifzSurah(1);await openReaderSurah(1);safeText($("audioStatus"),"114 Surahs ready. Select a reciter and press play.");renderNames(namesOfAllah)}
+ catch(e){console.error(e);safeText($("readerStatus"),"Could not load the Surah catalogue. Check your connection and reload.");safeText($("hifzStatus"),"Could not load Surahs. Please check your connection.");renderNames(namesOfAllah)}
 }
-const audio = $("referenceAudio");
-
-async function loadSurahs() {
-  const cachedList = safeGet(CACHE_PREFIX + "catalogue");
-  if (cachedList) {
-    try { allSurahs = JSON.parse(cachedList); renderSurahs(allSurahs); $("loadStatus").textContent = "Showing your saved Surah list. Checking for updates..."; } catch (_) {}
-  }
-  try {
-    const j = await fetchJson(API + "/surah");
-    if (j.code !== 200 || !Array.isArray(j.data)) throw new Error("Invalid Surah list");
-    allSurahs = j.data; safeSet(CACHE_PREFIX + "catalogue", JSON.stringify(allSurahs));
-    $("loadStatus").textContent = "All 114 Surahs are ready. Choose one to begin.";
-    renderSurahs(allSurahs);
-  } catch (e) {
-    console.warn("Using saved Surah catalogue if available.", e);
-    $("loadStatus").textContent = allSurahs.length ? "Offline mode: showing your saved Surah list. Open a Surah you have visited before." : "Could not load Surahs. Connect to the internet and reload.";
-  }
+async function getSurah(n,edition="quran-uthmani"){const key="surah-"+n+"-"+edition;const saved=cache.get(key);if(saved){try{return JSON.parse(saved)}catch(_){}}const data=await getJson(API+"/surah/"+n+"/"+edition);cache.set(key,JSON.stringify(data));return data}
+function norm(s){return String(s).normalize("NFKC").toLowerCase().replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[۞۩،؛,.!?؟:]/g," ").replace(/\s+/g," ").trim()}
+function vibrateMistake(){if(!$("vibrationToggle").checked||!navigator.vibrate)return;const now=Date.now();if(now-lastAlertAt<1200)return;lastAlertAt=now;try{navigator.vibrate([45,35,45])}catch(_){}}
+function makeWordMap(){hifzWords=[];currentHifz.ayahs.forEach((a,ai)=>a.text.trim().split(/\s+/).filter(Boolean).forEach((word,wi)=>hifzWords.push({text:word,normalized:norm(word),ayahIndex:ai,wordIndex:wi,global:a.number,ayahNumber:a.numberInSurah})))}
+async function openHifzSurah(n){stopListening();safeText($("hifzStatus"),"Loading Surah…");try{currentHifz=await getSurah(n);makeWordMap();hifzCursor=0;confirmed=0;alerts=0;safeText($("hifzTitle"),currentHifz.englishName+" • "+currentHifz.name);renderHifz();updateHifzProgress();safeText($("hifzStatus"),"Surah loaded. Start continuous listening when ready.");}catch(e){console.error(e);safeText($("hifzStatus"),"Could not load this Surah. Check your connection.")}}
+function renderHifz(){const root=$("hifzMushaf");root.replaceChildren();if(!currentHifz)return;const hidden=$("hideText").checked;currentHifz.ayahs.forEach((a,ai)=>{const wrap=document.createElement("span");wrap.className="mushaf-ayah";a.text.trim().split(/\s+/).filter(Boolean).forEach((word,wi)=>{const globalIndex=hifzWords.findIndex(w=>w.ayahIndex===ai&&w.wordIndex===wi);const span=document.createElement("span");span.className="mushaf-word";span.dataset.index=globalIndex;if(globalIndex<hifzCursor)span.classList.add("confirmed");else if(globalIndex===hifzCursor)span.classList.add("expected");if(hidden&&globalIndex>=hifzCursor)span.textContent="•••";else span.textContent=word;wrap.append(span,document.createTextNode(" "));});const marker=document.createElement("span");marker.className="ayah-marker";marker.textContent=a.numberInSurah;wrap.append(marker,document.createTextNode(" "));root.append(wrap);});highlightCurrent()}
+function highlightCurrent(){document.querySelectorAll("#hifzMushaf .mushaf-word").forEach(el=>{const i=Number(el.dataset.index);el.classList.toggle("confirmed",i<hifzCursor);el.classList.toggle("expected",i===hifzCursor)});if($("autoScroll").checked){const el=$("hifzMushaf").querySelector('[data-index="'+hifzCursor+'"]');if(el&&listening)el.scrollIntoView({behavior:"smooth",block:"center"})}}
+function updateHifzProgress(){const total=hifzWords.length,pct=total?Math.round(hifzCursor/total*100):0;safeText($("hifzPercent"),pct+"%");$("hifzProgress").style.width=pct+"%";safeText($("positionText"),hifzCursor<total?"Ayah "+hifzWords[hifzCursor].ayahNumber+" • Word "+(hifzWords[hifzCursor].wordIndex+1):"Surah complete");safeText($("confirmedText"),confirmed+" words confirmed");safeText($("alertText"),alerts+" alerts");if(hifzCursor>=total){stopListening();safeText($("hifzStatus"),"Masha Allah. You reached the end of this Surah.");safeText($("listenState"),"COMPLETE")}}
+function processSpeech(transcript){if(!listening||hifzCursor>=hifzWords.length)return;const heard=norm(transcript).split(" ").filter(Boolean);if(!heard.length)return;safeText($("heardText"),transcript);
+ let matched=0,expected=hifzWords[hifzCursor].normalized;
+ // Match a sequence beginning exactly at the current Quran position. Do not skip unrecognised words.
+ for(let i=0;i<heard.length;i++){if(heard[i]!==hifzWords[hifzCursor+matched]?.normalized){if(matched===0){alerts++;vibrateMistake();safeText($("hifzStatus"),"Possible mismatch near Ayah "+hifzWords[hifzCursor].ayahNumber+". Check the text or repeat that phrase.");safeText($("listenState"),"CHECK WORD");updateHifzProgress()}break}matched++}
+ if(matched>0){hifzCursor+=matched;confirmed+=matched;safeText($("listenState"),"FOLLOWING");renderHifz();updateHifzProgress();if(hifzCursor<hifzWords.length)safeText($("hifzStatus"),"Following your recitation at Ayah "+hifzWords[hifzCursor].ayahNumber+".");}
 }
-function renderSurahs(list) {
-  const root = $("surahList");
-  root.replaceChildren();
-  if (!list.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-results";
-    empty.textContent = "No Surah matched that search.";
-    root.append(empty);
-    return;
-  }
-  list.forEach(s => {
-    const card = document.createElement("button");
-    card.type = "button"; card.className = "surah-card";
-    const number = document.createElement("span"); number.className = "surah-number"; number.textContent = s.number;
-    const info = document.createElement("span"); info.className = "surah-info";
-    const name = document.createElement("strong"); name.textContent = s.englishName;
-    const detail = document.createElement("small"); detail.textContent = s.name + " • " + s.numberOfAyahs + " ayahs • " + s.revelationType;
-    info.append(name, detail);
-    const arrow = document.createElement("span"); arrow.className = "surah-arrow"; arrow.textContent = "›";
-    card.append(number, info, arrow);
-    card.addEventListener("click", () => openSurah(s));
-    root.append(card);
-  });
-}
-async function openSurah(s) {
-  $("loadStatus").textContent = "Loading " + s.englishName + "...";
-  try {
-    let data = surahCache.get(s.number);
-    if (!data) {
-      const cached = safeGet(CACHE_PREFIX + s.number);
-      if (cached) { try { data = JSON.parse(cached); } catch (_) {} }
-    }
-    if (!data || !Array.isArray(data.ayahs) || !data.ayahs.length) {
-      const j = await fetchJson(API + "/surah/" + s.number + "/quran-uthmani");
-      if (j.code !== 200 || !j.data || !Array.isArray(j.data.ayahs)) throw new Error("Invalid ayah data");
-      data = j.data; safeSet(CACHE_PREFIX + s.number, JSON.stringify(data));
-    }
-    surahCache.set(s.number, data); currentSurah = data;
-    ayahs = data.ayahs.map(a => ({number:a.numberInSurah,globalNumber:a.number,text:a.text,words:a.text.trim().split(/\s+/).filter(Boolean)}));
-    ayahIndex=0; ayahUnconfirmed=0; sessionUnconfirmed=0; sessionCorrect=0;
-    $("homePage").classList.add("hidden"); $("lessonPage").classList.remove("hidden");
-    $("modeLabel").textContent=mode==="memorize"?"MEMORIZE MODE":"PRACTICE MODE";
-    $("lessonInstruction").textContent=mode==="memorize"?"Recite from memory. Only exact recognised words are confirmed.":"Follow the words while you recite and practise.";
-    renderAyah(); loadReciters(); window.scrollTo(0,0);
-  } catch(e) {
-    console.error(e); $("loadStatus").textContent="Could not load "+s.englishName+". Connect to the internet and try again.";
-  }
-}
-async function loadReciters() {
-  if (recitersLoaded) return;
-  try {
-    const j = await fetchJson(API + "/edition/format/audio?language=ar");
-    const list = (j.data || []).filter(x => x.language === "ar" && x.identifier);
-    const preferred = ["ar.alafasy","ar.husary","ar.abdurrahmaansudais","ar.minshawi"];
-    const options = [...preferred.map(id => list.find(x => x.identifier === id)).filter(Boolean), ...list.filter(x => !preferred.includes(x.identifier)).slice(0,12)];
-    if (!options.length) throw new Error("No Arabic reciters returned");
-    const select = $("reciterSelect"); select.replaceChildren();
-    options.forEach(x => {
-      const opt = document.createElement("option"); opt.value = x.identifier; opt.textContent = x.englishName || x.name || x.identifier; select.append(opt);
-    });
-    if (options.some(x => x.identifier === "ar.alafasy")) select.value = "ar.alafasy";
-    recitersLoaded = true;
-  } catch (e) { console.warn("Using default reciter.", e); }
-}
-function setMode(next) {
-  mode = next;
-  $("memorizeHomeBtn").classList.toggle("selected-mode", mode === "memorize");
-  $("practiceHomeBtn").classList.toggle("selected-mode", mode === "practice");
-  $("memorizeHomeBtn").setAttribute("aria-pressed", String(mode === "memorize"));
-  $("practiceHomeBtn").setAttribute("aria-pressed", String(mode === "practice"));
-}
-function makeWord(text, index) {
-  const el = document.createElement("span"); el.className = "word"; el.textContent = text; el.dataset.index = index; return el;
-}
-function renderWords() {
-  const root = $("words"); root.replaceChildren();
-  const list = ayahs[ayahIndex].words;
-  if (mode === "memorize") {
-    for (let i=0; i<wordIndex; i++) { const el=makeWord(list[i],i); el.classList.add("correct"); root.append(el); }
-    $("emptyMessage").classList.toggle("hidden", wordIndex > 0);
-    if (wordIndex < list.length) { const current=makeWord(list[wordIndex],wordIndex); current.classList.add("current-word"); if(currentWordUnconfirmed) current.classList.add("unconfirmed"); root.append(current); }
-  } else {
-    $("emptyMessage").classList.add("hidden");
-    list.forEach((w,i) => { const el=makeWord(w,i); if(i<wordIndex) el.classList.add("correct"); else if(i===wordIndex) { el.classList.add("current-word"); if(currentWordUnconfirmed) el.classList.add("unconfirmed"); } root.append(el); });
-  }
-}
-function updateProgress() {
-  const total=ayahs[ayahIndex].words.length, pct=total?Math.round(wordIndex/total*100):0;
-  $("progressText").textContent=pct+"%"; $("progressFill").style.width=pct+"%";
-  $("progressBar").setAttribute("aria-valuenow",String(pct));
-  $("wordCountText").textContent=wordIndex+" of "+total+" words";
-  $("mistakeCountText").textContent=ayahUnconfirmed+" unclear attempt"+(ayahUnconfirmed===1?"":"s");
-  $("wordState").textContent=wordIndex>=total?"Ayah complete":wordIndex?"Keep going":"Waiting to begin";
-}
-function renderAyah() {
-  stopListening(); stopAudio(); wordIndex=0; ayahUnconfirmed=0; currentWordUnconfirmed=false; processedResults=new Set();
-  const a=ayahs[ayahIndex];
-  $("ayahTitle").textContent="Surah "+currentSurah.englishName+" — Ayah "+a.number+" of "+currentSurah.numberOfAyahs;
-  $("completePanel").classList.add("hidden"); $("feedback").textContent=""; $("hintText").textContent="";
-  $("liveTranscript").textContent="Your recognised words will appear here."; $("recognitionQuality").textContent="Recognition confidence: waiting for a result.";
-  $("statusText").textContent="Tap Start Listening when you are ready."; $("recognitionQuality").textContent="Recognition confidence: waiting for a result.";
-  $("audioStatus").textContent="Listen to the recitation first, then try it yourself.";
-  renderWords(); updateProgress();
-}
-function normalizeArabic(s) {
-  return String(s).normalize("NFKC").toLowerCase()
-    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"")
-    .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي")
-    .replace(/[.,،؛:!?؟۞۩]/g," ").replace(/\s+/g," ").trim();
-}
-function ding() {
-  try {
-    const C=window.AudioContext||window.webkitAudioContext; if(!C)return;
-    const c=new C(),o=c.createOscillator(),g=c.createGain(); o.frequency.value=880;g.gain.value=.045;
-    o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.09);o.onended=()=>c.close();
-  } catch (_) {}
-}
-function showHint(auto) {
-  if(!ayahs.length||wordIndex>=ayahs[ayahIndex].words.length)return;
-  const chars=Array.from(ayahs[ayahIndex].words[wordIndex]);
-  $("hintText").textContent=(auto?"Gentle hint: ":"Hint: ")+(chars.length>1?chars[0]+" • "+chars[chars.length-1]:chars[0]);
-}
-function resetHintTimer() {
-  clearTimeout(silenceTimer);
-  let seconds=5;
-  const tick=()=>{
-    if(!listening||wordIndex>=ayahs[ayahIndex].words.length)return;
-    if(seconds<=0){showHint(true);$("statusText").textContent="A small hint is ready if you need it.";return;}
-    $("statusText").textContent="Listening… automatic hint in "+seconds+"s if you need it.";
-    seconds--;silenceTimer=setTimeout(tick,1000);
-  };
-  silenceTimer=setTimeout(tick,1000);
-}
-function acceptWord() {
-  if(wordIndex>=ayahs[ayahIndex].words.length)return;
-  wordIndex++;sessionCorrect++;ding();$("feedback").textContent="";$("hintText").textContent="";
-  renderWords();updateProgress();
-  if(wordIndex>=ayahs[ayahIndex].words.length)finishAyah();
-  else { $("statusText").textContent="Correct. Continue with the next word.";resetHintTimer(); }
-}
-function editDistance(a,b) {
-  const row=Array.from({length:b.length+1},(_,i)=>i);
-  for(let i=1;i<=a.length;i++){let prev=row[0];row[0]=i;for(let j=1;j<=b.length;j++){const old=row[j];row[j]=Math.min(row[j]+1,row[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=old;}}
-  return row[b.length];
-}
-function nearMatch(heard,expected) {
-  if(heard.length<3||expected.length<3)return false;
-  return 1-editDistance(heard,expected)/Math.max(heard.length,expected.length)>=.72;
-}
-function markUnconfirmed(raw, confidence) {
-  ayahUnconfirmed++; sessionUnconfirmed++; currentWordUnconfirmed=true; renderWords();
-  const expected=ayahs[ayahIndex].words[wordIndex];
-  $("feedback").textContent="I couldn't confirm this word. Expected: "+expected+" • Heard: "+raw+". The speech service may have misheard you.";
-  $("statusText").textContent="No word was skipped. Try again, or listen to the reference.";
-  $("recognitionQuality").textContent=Number.isFinite(confidence)?"Browser confidence: "+Math.round(confidence*100)+"% (not a Tajweed or pronunciation score)":"Your browser does not provide a confidence value.";
-  updateProgress();
-}
-function matchPhrase(tokens) {
-  const expected=ayahs[ayahIndex].words.map(normalizeArabic);
-  let best={count:0};
-  for(let offset=0;offset<tokens.length;offset++) {
-    if(tokens[offset]!==expected[wordIndex]) continue;
-    let count=0;
-    while(offset+count<tokens.length&&wordIndex+count<expected.length&&tokens[offset+count]===expected[wordIndex+count]) count++;
-    if(count>best.count) best={count};
-  }
-  for(let overlap=Math.min(4,wordIndex,tokens.length-1);overlap>0;overlap--) {
-    let same=true;
-    for(let i=0;i<overlap;i++) if(tokens[i]!==expected[wordIndex-overlap+i]) {same=false;break;}
-    if(!same||tokens[overlap]!==expected[wordIndex]) continue;
-    let count=0;
-    while(overlap+count<tokens.length&&wordIndex+count<expected.length&&tokens[overlap+count]===expected[wordIndex+count]) count++;
-    if(count>best.count) best={count};
-  }
-  return best;
-}
-function processCandidates(candidates) {
-  if(!listening||wordIndex>=ayahs[ayahIndex].words.length) return;
-  const choices=candidates.map(item=>{
-    const raw=typeof item==="string"?item:item.transcript;
-    const confidence=typeof item==="string"?null:item.confidence;
-    return {raw,confidence,tokens:normalizeArabic(raw).split(/\s+/).filter(Boolean)};
-  }).filter(x=>x.tokens.length);
-  if(!choices.length) return;
-  choices.forEach(x=>x.match=matchPhrase(x.tokens));
-  choices.sort((x,y)=>(y.match.count-x.match.count)||((Number.isFinite(y.confidence)?y.confidence:-1)-(Number.isFinite(x.confidence)?x.confidence:-1)));
-  const best=choices[0];
-  $("liveTranscript").textContent=best.raw;
-  $("recognitionQuality").textContent=Number.isFinite(best.confidence)?"Browser confidence: "+Math.round(best.confidence*100)+"% (not a Tajweed or pronunciation score)":"Your browser does not provide a confidence value.";
-  clearTimeout(silenceTimer);
-  // Confidence values vary widely by browser and are not a pronunciation grade.
-  // Exact transcript matching is the only condition that advances the ayah.
-  if(best.match.count>0) {
-    currentWordUnconfirmed=false;
-    for(let i=0;i<best.match.count;i++) {
-      if(!listening||wordIndex>=ayahs[ayahIndex].words.length) break;
-      acceptWord();
-    }
-    if(wordIndex<ayahs[ayahIndex].words.length&&listening) resetHintTimer();
-    return;
-  }
-  markUnconfirmed(best.raw,best.confidence); resetHintTimer();
-}
-async function playReference() {
-  if(!ayahs.length)return;
-  stopListening(); $("audioStatus").textContent="Preparing reference recitation…"; $("playReferenceBtn").disabled=true;
-  const a=ayahs[ayahIndex],edition=$("reciterSelect").value||"ar.alafasy";
-  try {
-    let url="";
-    try { const j=await fetchJson(API+"/ayah/"+a.globalNumber+"/"+encodeURIComponent(edition)); url=j.data&&j.data.audio||""; } catch (_) {}
-    if(!url) url="https://cdn.islamic.network/quran/audio/128/"+encodeURIComponent(edition)+"/"+a.globalNumber+".mp3";
-    audio.src=url; audio.load(); audio.currentTime=0; await audio.play();
-    $("audioStatus").textContent="Playing reference recitation. Listen, then recite.";
-  } catch(e) {
-    console.error(e); $("audioStatus").textContent="Could not play this recitation. Check your connection or choose another reciter.";
-  } finally { $("playReferenceBtn").disabled=false; }
-}
-function stopAudio(){audio.pause();try{audio.currentTime=0;}catch(_){}}
-function setListeningUI(on){$("listenBtn").textContent=on?"Ⅱ Pause Listening":"🎙 Start Listening";$("listenBtn").classList.toggle("listening",on);$("micState").textContent=on?"Microphone on":"Microphone off";}
-function makeRecognition() {
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR)return null;
-  const rec=new SR(); rec.lang="ar-SA"; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=5;
-  rec.onstart=()=>{recognitionRestarts=0;$("micState").textContent="Microphone on";};
-  rec.onaudiostart=()=>{$("micState").textContent="Hearing audio";};
-  rec.onspeechstart=()=>{$("micState").textContent="Hearing speech";};
-  rec.onresult=event=>{
-    for(let i=event.resultIndex;i<event.results.length;i++) {
-      const result=event.results[i];
-      if(!result.isFinal) {
-        if(result[0]&&result[0].transcript) {$("liveTranscript").textContent=result[0].transcript+" …";$("micState").textContent="Hearing you";}
-        continue;
-      }
-      if(processedResults.has(i))continue;
-      processedResults.add(i);
-      const alternatives=[];
-      for(let n=0;n<result.length;n++) {
-        const alt=result[n]; if(alt&&alt.transcript) alternatives.push({transcript:alt.transcript,confidence:alt.confidence});
-      }
-      processCandidates(alternatives);
-    }
-  };
-  rec.onerror=event=>{
-    if(event.error==="no-speech") {$("statusText").textContent="I did not catch speech yet. Continue when ready.";return;}
-    if(event.error==="aborted"&&!listening)return;
-    const messages={"not-allowed":"Microphone permission is blocked. Allow microphone access in your browser.","service-not-allowed":"Your browser's speech service is unavailable.","audio-capture":"No microphone was detected. Check your device microphone.","network":"Speech recognition needs a working internet connection.","language-not-supported":"This browser does not support Arabic speech recognition."};
-    $("statusText").textContent=messages[event.error]||"Listening stopped: "+event.error;
-    if(event.error!=="aborted")stopListening();
-  };
-  rec.onend=()=>{
-    if(!listening||recognition!==rec)return;
-    processedResults.clear();
-    clearTimeout(restartTimer);
-    recognitionRestarts++;
-    const delay=Math.min(400*Math.pow(2,recognitionRestarts-1),5000);
-    $("micState").textContent="Reconnecting…";
-    restartTimer=setTimeout(()=>{
-      if(!listening||recognition!==rec)return;
-      try {rec.start();}
-      catch(_) {
-        if(recognitionRestarts<5) {
-          rec.onend();
-        } else {
-          listening=false;setListeningUI(false);
-          $("statusText").textContent="The browser speech service keeps disconnecting. Check your connection, then tap Start Listening again.";
-        }
-      }
-    },delay);
-  };
-  return rec;
-}
-function startListening() {
-  if(listening){stopListening();$("statusText").textContent="Listening paused. Your word progress is saved.";return;}
-  stopAudio();processedResults=new Set();recognition=makeRecognition();
-  if(!recognition){$("statusText").textContent="Voice recognition is not supported here. Try an up-to-date Chrome browser.";return;}
-  listening=true;setListeningUI(true);$("statusText").textContent="Listening in Arabic. Recite at your own pace.";resetHintTimer();
-  try{recognition.start();}catch(e){console.warn(e);stopListening();$("statusText").textContent="Could not start the microphone. Check permission and try again.";}
-}
-function stopListening() {
-  listening=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
-  if(recognition){const old=recognition;recognition=null;old.onend=null;try{old.stop();}catch(_){}}
-  setListeningUI(false);
-}
-function finishAyah() {
-  stopListening();
-  const total=ayahs[ayahIndex].words.length,attempts=sessionCorrect+sessionUnconfirmed;
-  const accuracy=attempts?Math.round(sessionCorrect/attempts*100):100;
-  $("completePanel").classList.remove("hidden");
-  $("completeTitle").textContent="Masha Allah! Ayah "+ayahs[ayahIndex].number+" complete!";
-  $("scoreText").textContent=total+" words confirmed • "+ayahUnconfirmed+" unclear recognition attempt"+(ayahUnconfirmed===1?"":"s")+". Unclear attempts are not counted as Quran mistakes.";
-  $("sessionScoreText").textContent="Session: "+sessionCorrect+" words confirmed • "+sessionUnconfirmed+" unclear recognition attempts.";
-  $("nextBtn").textContent=ayahIndex+1<ayahs.length?"Next Ayah →":"Finish Surah";
-  $("statusText").textContent="Ayah complete. Take a moment before continuing."; $("wordState").textContent="Ayah complete";
-}
-function showHome(){stopListening();stopAudio();$("lessonPage").classList.add("hidden");$("homePage").classList.remove("hidden");$("completePanel").classList.add("hidden");window.scrollTo(0,0);}
-
-$("memorizeHomeBtn").addEventListener("click",()=>setMode("memorize"));
-$("practiceHomeBtn").addEventListener("click",()=>setMode("practice"));
-$("homeBackBtn").addEventListener("click",showHome);
-$("listenBtn").addEventListener("click",startListening);
-$("playReferenceBtn").addEventListener("click",playReference);
-$("reciterSelect").addEventListener("change",()=>{stopAudio();$("audioStatus").textContent="Reciter changed. Tap Listen to hear this ayah.";});
-$("repeatAudioBtn").addEventListener("click",()=>{repeatAudio=!repeatAudio;audio.loop=repeatAudio;$("repeatAudioBtn").textContent="Repeat: "+(repeatAudio?"On":"Off");$("repeatAudioBtn").setAttribute("aria-pressed",String(repeatAudio));});
-audio.addEventListener("play",()=>{if(listening)stopListening();});
-audio.addEventListener("ended",()=>{if(!repeatAudio)$("audioStatus").textContent="Reference finished. Ready for your recitation.";});
-audio.addEventListener("error",()=>{$("audioStatus").textContent="Audio could not be loaded. Check your internet connection.";});
-$("resetBtn").addEventListener("click",renderAyah);
-$("hintBtn").addEventListener("click",()=>showHint(false));
-$("revealBtn").addEventListener("click",()=>{if(ayahs.length&&wordIndex<ayahs[ayahIndex].words.length)$("hintText").textContent="Current word: "+ayahs[ayahIndex].words[wordIndex];});
-$("nextBtn").addEventListener("click",()=>{if(ayahIndex+1<ayahs.length){ayahIndex++;renderAyah();window.scrollTo(0,0);}else showHome();});
-$("surahSearch").addEventListener("input",event=>{const q=event.target.value.trim().toLowerCase();renderSurahs(allSurahs.filter(s=>String(s.number).includes(q)||s.englishName.toLowerCase().includes(q)||s.name.toLowerCase().includes(q)||s.englishNameTranslation.toLowerCase().includes(q)));});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&listening){stopListening();$("statusText").textContent="Listening paused because you left this tab. Tap Start Listening to continue."; }});
-window.addEventListener("pagehide",()=>{stopListening();stopAudio();});
-setMode("memorize");loadSurahs();
+function makeSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;const rec=new SR();rec.lang="ar-SA";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+ rec.onstart=()=>{safeText($("listenState"),"LISTENING")};
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const result=e.results[i];if(!result.isFinal){if(result[0]?.transcript)safeText($("heardText"),result[0].transcript+" …");continue}if(i<=lastFinalIndex)continue;lastFinalIndex=i;const options=Array.from(result).map(x=>x.transcript).filter(Boolean);let best=options[0]||"";let bestScore=-1;for(const candidate of options){const tokens=norm(candidate).split(" ").filter(Boolean);let score=0;while(tokens[score]&&hifzWords[hifzCursor+score]&&tokens[score]===hifzWords[hifzCursor+score].normalized)score++;if(score>bestScore){bestScore=score;best=candidate}}processSpeech(best)}};
+ rec.onerror=e=>{if(e.error==="no-speech")return;safeText($("hifzStatus"),({ "not-allowed":"Microphone permission denied. Allow microphone access in browser settings.","service-not-allowed":"Speech recognition is unavailable in this browser.","audio-capture":"No microphone was found.","network":"Arabic speech recognition needs an internet connection.","language-not-supported":"Arabic speech recognition is not supported here."})[e.error]||"Listening error: "+e.error);stopListening()};
+ rec.onend=()=>{if(listening&&recognition===rec){const gen=recognitionGeneration;setTimeout(()=>{if(listening&&recognition===rec&&gen===recognitionGeneration){try{rec.start()}catch(_){stopListening();safeText($("hifzStatus"),"The speech service disconnected. Tap Start to reconnect.")}}},350)}};
+ return rec}
+function startListening(){if(listening){stopListening();return}if(!hifzWords.length)return;const rec=makeSpeech();if(!rec){safeText($("hifzStatus"),"Your browser does not support speech recognition. Use a recent Chrome-based browser.");return}recognition=rec;recognitionGeneration++;lastFinalIndex=-1;listening=true;$("startHifz").disabled=true;$("stopHifz").disabled=false;safeText($("listenState"),"STARTING");safeText($("hifzStatus"),"Listening continuously. Recite naturally; pause whenever you need.");try{rec.start()}catch(e){stopListening();safeText($("hifzStatus"),"Could not start the microphone. Check permission.")}}
+function stopListening(){listening=false;recognitionGeneration++;const old=recognition;recognition=null;if(old){old.onend=null;try{old.stop()}catch(_){}}$("startHifz").disabled=false;$("stopHifz").disabled=true;if($("listenState"))safeText($("listenState"),"PAUSED")}
+function openMushafReader(data,translation){const root=$("readerMushaf");root.replaceChildren();data.ayahs.forEach((a,i)=>{const wrap=document.createElement("div");wrap.className="reader-ayah";const arabic=document.createElement("div");arabic.className="mushaf";arabic.textContent=a.text+" ";const marker=document.createElement("span");marker.className="ayah-marker";marker.textContent=a.numberInSurah;arabic.append(marker);wrap.append(arabic);if(translation?.ayahs?.[i]){const en=document.createElement("p");en.className="translation";en.textContent=translation.ayahs[i].text;en.hidden=!$("translationToggle").checked;wrap.append(en)}root.append(wrap)})}
+async function openReaderSurah(n){safeText($("readerStatus"),"Loading Arabic text and translation…");try{const [ar,en]=await Promise.all([getSurah(n),getSurah(n,"en.sahih")]);safeText($("readerTitle"),ar.englishName+" • "+ar.name);safeText($("readerMeta"),ar.numberOfAyahs+" Ayahs • "+ar.revelationType+" • Uthmani script");openMushafReader(ar,en);safeText($("readerStatus"),"Surah loaded. Arabic text is shown from AlQuran.cloud.");}catch(e){console.error(e);safeText($("readerStatus"),"Could not load this Surah. Please check your internet connection.")}}
+function renderNames(list){const root=$("namesGrid");root.replaceChildren();list.forEach((n,i)=>{const card=document.createElement("article");card.className="name-card";const ar=document.createElement("div");ar.className="arabic-name";ar.textContent=n.arabic;const trans=document.createElement("strong");trans.textContent=(i+1)+". "+n.transliteration;const meaning=document.createElement("div");meaning.className="meaning";meaning.textContent=n.meaning;const info=document.createElement("small");info.textContent=n.info||"";card.append(ar,trans,meaning,info);root.append(card)});safeText($("namesCount"),list.length+" of 99 Names")}
+function formatTime(s){if(!Number.isFinite(s))return"0:00";return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")}
+async function loadAudioSurah(n,autoplay=false){try{stopSurahAudio();audioSurah=surahs.find(s=>s.number===Number(n));safeText($("audioStatus"),"Preparing recitation…");const edition=$("audioReciter").value;const data=await getSurah(n,edition);audioAyahs=data.ayahs||[];audioIndex=0;safeText($("audioNowTitle"),audioSurah.englishName+" • "+audioSurah.name);safeText($("audioNowMeta"),"Ayah 1 of "+audioAyahs.length);safeText($("playlistTitle"),audioSurah.englishName+" playlist");renderPlaylist();if(autoplay)playAudioIndex(0);else safeText($("audioStatus"),"Recitation ready. Press play to begin.")}catch(e){console.error(e);safeText($("audioStatus"),"Could not load this recitation. Try another reciter or check your connection.")}}
+function renderPlaylist(){const root=$("audioPlaylist");root.replaceChildren();audioAyahs.forEach((a,i)=>{const row=document.createElement("div");row.className="playlist-item"+(i===audioIndex?" active":"");const label=document.createElement("span");label.textContent="Ayah "+a.numberInSurah;const play=document.createElement("button");play.type="button";play.textContent=i===audioIndex&&audioPlaying?"Ⅱ":"▶";play.setAttribute("aria-label","Play Ayah "+a.numberInSurah);play.addEventListener("click",()=>playAudioIndex(i));row.append(label,play);root.append(row)})}
+function playAudioIndex(i){if(!audioAyahs[i])return;audioIndex=i;const a=audioAyahs[i];let url=a.audio;if(!url&&a.audioSecondary?.length)url=a.audioSecondary[0];if(!url){safeText($("audioStatus"),"Audio is unavailable for this Ayah.");return}audioEl.src=url;audioEl.load();audioEl.play().then(()=>{audioPlaying=true;safeText($("audioStatus"),"Playing Ayah "+a.numberInSurah+" of "+audioAyahs.length);safeText($("audioNowMeta"),"Ayah "+a.numberInSurah+" of "+audioAyahs.length);$("audioPlay").textContent="Ⅱ";renderPlaylist()}).catch(e=>{console.warn(e);safeText($("audioStatus"),"Playback was blocked or unavailable. Press play again or check your connection.")});renderPlaylist()}
+function stopSurahAudio(){audioEl.pause();audioEl.removeAttribute("src");audioEl.load();audioPlaying=false;$("audioPlay").textContent="▶"}
+function toggleAudio(){if(!audioAyahs.length){loadAudioSurah($("audioSurah").value,true);return}if(audioEl.paused){if(!audioEl.src)playAudioIndex(audioIndex);else audioEl.play().then(()=>{audioPlaying=true;$("audioPlay").textContent="Ⅱ"}).catch(()=>safeText($("audioStatus"),"Press play again to start audio."))}else{audioEl.pause();audioPlaying=false;$("audioPlay").textContent="▶";safeText($("audioStatus"),"Playback paused.")}}
+audioEl.addEventListener("timeupdate",()=>{if(!audioEl.duration)return;$("audioProgress").style.width=(audioEl.currentTime/audioEl.duration*100)+"%";safeText($("audioCurrentTime"),formatTime(audioEl.currentTime));safeText($("audioDuration"),formatTime(audioEl.duration))});
+audioEl.addEventListener("ended",()=>{audioPlaying=false;$("audioPlay").textContent="▶";if($("audioRepeat").checked){playAudioIndex(audioIndex);return}if($("audioAutoNext").checked&&audioIndex+1<audioAyahs.length){playAudioIndex(audioIndex+1);return}safeText($("audioStatus"),"Recitation finished.");renderPlaylist()});
+audioEl.addEventListener("error",()=>{if(audioEl.src)safeText($("audioStatus"),"This audio segment could not be loaded. Try another reciter or Ayah.")});
+$("hifzSurah").addEventListener("change",e=>openHifzSurah(e.target.value));
+$("readSurah").addEventListener("change",e=>openReaderSurah(e.target.value));
+$("audioSurah").addEventListener("change",e=>loadAudioSurah(e.target.value));
+$("audioReciter").addEventListener("change",()=>{if(audioSurah)loadAudioSurah(audioSurah.number,false)});
+$("memorizeMode").addEventListener("click",()=>{$("memorizeMode").classList.add("selected");$("followMode").classList.remove("selected");$("hideText").checked=true;renderHifz()});
+$("followMode").addEventListener("click",()=>{$("followMode").classList.add("selected");$("memorizeMode").classList.remove("selected");$("hideText").checked=false;renderHifz()});
+$("hideText").addEventListener("change",renderHifz);
+$("showHifzText").addEventListener("click",()=>{$("hideText").checked=!$("hideText").checked;$("showHifzText").textContent=$("hideText").checked?"Reveal text":"Hide remaining text";renderHifz()});
+$("startHifz").addEventListener("click",startListening);$("stopHifz").addEventListener("click",stopListening);
+$("translationToggle").addEventListener("change",()=>document.querySelectorAll(".translation").forEach(p=>p.hidden=!$("translationToggle").checked));
+$("readerLarge").addEventListener("change",e=>document.body.classList.toggle("large-arabic",e.target.checked));
+$("readerTop").addEventListener("click",()=>$("readerMushaf").scrollIntoView({behavior:"smooth",block:"start"}));
+$("namesSearch").addEventListener("input",e=>{const q=e.target.value.toLowerCase().trim();renderNames(namesOfAllah.filter(n=>[n.arabic,n.transliteration,n.meaning,n.info].some(v=>String(v||"").toLowerCase().includes(q))))});
+$("audioPlay").addEventListener("click",toggleAudio);$("audioPrev").addEventListener("click",()=>playAudioIndex(Math.max(0,audioIndex-1)));$("audioNext").addEventListener("click",()=>playAudioIndex(Math.min(audioAyahs.length-1,audioIndex+1)));
+window.addEventListener("pagehide",()=>{stopListening();stopSurahAudio()});document.addEventListener("visibilitychange",()=>{if(document.hidden&&listening){stopListening();safeText($("hifzStatus"),"Listening paused because you left this page.")}});
+init();
