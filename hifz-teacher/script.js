@@ -75,7 +75,7 @@ async function openSurah(s) {
       data = j.data; safeSet(CACHE_PREFIX + s.number, JSON.stringify(data));
     }
     surahCache.set(s.number, data); currentSurah = data;
-    ayahs = data.ayahs.map(a => ({number:a.numberInSurah,globalNumber:a.number,text:a.text,words:a.text.trim().split(/\\s+/).filter(Boolean)}));
+    ayahs = data.ayahs.map(a => ({number:a.numberInSurah,globalNumber:a.number,text:a.text,words:a.text.trim().split(/\s+/).filter(Boolean)}));
     ayahIndex=0; ayahUnconfirmed=0; sessionUnconfirmed=0; sessionCorrect=0;
     $("homePage").classList.add("hidden"); $("lessonPage").classList.remove("hidden");
     $("modeLabel").textContent=mode==="memorize"?"MEMORIZE MODE":"PRACTICE MODE";
@@ -145,9 +145,9 @@ function renderAyah() {
 }
 function normalizeArabic(s) {
   return String(s).normalize("NFKC").toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/g,"")
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"")
     .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي")
-    .replace(/[.,،؛:!?؟۞۩]/g," ").replace(/\\s+/g," ").trim();
+    .replace(/[.,،؛:!?؟۞۩]/g," ").replace(/\s+/g," ").trim();
 }
 function ding() {
   try {
@@ -220,7 +220,7 @@ function processCandidates(candidates) {
   const choices=candidates.map(item=>{
     const raw=typeof item==="string"?item:item.transcript;
     const confidence=typeof item==="string"?null:item.confidence;
-    return {raw,confidence,tokens:normalizeArabic(raw).split(/\\s+/).filter(Boolean)};
+    return {raw,confidence,tokens:normalizeArabic(raw).split(/\s+/).filter(Boolean)};
   }).filter(x=>x.tokens.length);
   if(!choices.length) return;
   choices.forEach(x=>x.match=matchPhrase(x.tokens));
