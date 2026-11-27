@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A2E1F">
+  <title>Hifz Teacher</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <h1>Hifz Teacher</h1>
+      <p>Your Quran Teacher, Always With You</p>
+    </header>
+
+    <section id="homePage" class="page">
+      <div class="home-actions">
+        <button id="memorizeHomeBtn" class="button green-button">I Want To Memorize</button>
+        <button id="practiceHomeBtn" class="button gold-button">I Want To Practice</button>
+      </div>
+      <h2 class="section-title">Surahs</h2>
+      <button id="surahCard" class="surah-card">
+        <span class="surah-number">1</span>
+        <span class="surah-info"><strong>Al-Fatiha</strong><small>7 Ayahs</small></span>
+        <span class="surah-arrow">›</span>
+      </button>
+    </section>
+
+    <section id="lessonPage" class="page hidden">
+      <button id="homeBackBtn" class="back-button">← Home</button>
+      <div class="lesson-heading">
+        <span id="modeLabel" class="mode-label">MEMORIZE MODE</span>
+        <h2 id="ayahTitle">Surah Al-Fatiha - Ayah 1 of 7</h2>
+        <p id="lessonInstruction">Say each word from memory.</p>
+      </div>
+      <div id="wordBox" class="word-box" aria-live="polite">
+        <p id="emptyMessage">Words will appear here as you recite correctly</p>
+        <div id="words" class="words" dir="rtl"></div>
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+        <p id="hintText" class="hint-text" aria-live="polite"></p>
+      </div>
+      <div class="controls">
+        <button id="listenBtn" class="button listen-button">🎙 Start Listening</button>
+        <div class="small-controls">
+          <button id="hintBtn" class="button small-button">Show Hint</button>
+          <button id="resetBtn" class="button small-button">Reset</button>
+        </div>
+      </div>
+      <p id="statusText" class="status" aria-live="polite">Tap Start Listening when you are ready.</p>
+      <section id="completePanel" class="complete-panel hidden">
+        <h2 id="completeTitle">Masha Allah! Ayah 1 Complete!</h2>
+        <p id="scoreText"></p>
+        <button id="nextBtn" class="button green-button">Next Ayah →</button>
+      </section>
+    </section>
+    <footer>Hifz Teacher</footer>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
