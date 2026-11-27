@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0A2E1F"><meta name="description" content="Read the Quran, listen to recitations, explore the 99 Names of Allah and practise Hifz.">
+<meta name="theme-color" content="#0b3d3a"><meta name="description" content="Read the Quran, listen to recitations, explore the 99 Names of Allah and practise Hifz.">
 <title>Hifz Teacher • Nur-l-Qur'an</title>
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://api.alquran.cloud"><link rel="preconnect" href="https://cdn.islamic.network">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <div class="app-shell">
-<header class="topbar"><a class="brand" href="#" aria-label="Nur-l-Qur'an home"><span class="brand-mark">۞</span><span><strong>Nur-l-Qur'an</strong><small>Read • Listen • Memorise</small></span></a><span class="topbar-note">A peaceful place for your Quran journey</span></header>
+<header class="topbar"><a class="brand" href="#" aria-label="Nur-l-Qur'an home"><span class="brand-mark">۞</span><span><strong>Nur-l-Qur'an</strong><small>Read • Listen • Memorise</small></span></a><div class="topbar-actions"><span class="topbar-note">A peaceful place for your Quran journey</span><button id="appInstallBtn" class="install-btn" type="button" hidden>Install app</button></div></header>
 <nav class="main-nav" aria-label="Main sections">
 <button class="nav-btn active" data-page="hifzPage">🎙 <span>Hifz Teacher</span></button>
 <button class="nav-btn" data-page="readPage">📖 <span>Read Quran</span></button>
@@ -28,7 +29,7 @@
 <div class="progress-track"><span id="hifzProgress"></span></div>
 <div class="stat-row"><span id="positionText">Ayah 1 • Word 1</span><span id="confirmedText">0 words confirmed</span><span id="alertText">0 alerts</span></div></div>
 <div class="panel"><div class="section-heading"><div><span class="eyebrow">LIVE MUSHAF</span><h2 id="hifzTitle">Select a Surah</h2></div><span class="live-pill" id="listenState">READY</span></div><p class="subtle">Your place is tracked across the whole Surah. It will not stop after each Ayah.</p><div id="hifzMushaf" class="mushaf hifz-mushaf" dir="rtl"></div></div>
-<div class="notice">Listening uses your browser's Arabic speech-recognition service. A vibration means the recognised words did not match the expected sequence; it may be a recognition error, not necessarily your recitation. This tool cannot grade Tajweed or certify correctness. A qualified teacher remains the best source of correction.</div>
+<div class="notice">Listening uses your browser's Arabic speech-recognition service. A vibration means the recognised words did not match the expected sequence; it may be a recognition error, not necessarily your recitation. This tool cannot grade Tajweed or certify correctness. A qualified teacher remains the best source of correction. The website does not play listening-start or mistake sounds; any tone produced by Android or Chrome itself cannot be muted by a webpage.</div>
 </section>
 
 <section id="readPage" class="page">
