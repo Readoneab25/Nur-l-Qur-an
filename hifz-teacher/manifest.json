@@ -1,0 +1,30 @@
+{
+  "name": "Hifz Teacher • Nur-l-Qur'an",
+  "short_name": "Hifz Teacher",
+  "description": "Read, listen to and memorise the Noble Quran.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#071f2b",
+  "theme_color": "#0b3d3a",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": [
+    "education",
+    "books",
+    "lifestyle"
+  ]
+}
