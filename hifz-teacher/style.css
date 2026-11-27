@@ -9,3 +9,7 @@ body.large-arabic .reader-mushaf{font-size:2.35rem}button:focus-visible,select:f
 button,select,input{touch-action:manipulation}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #f7df86;outline-offset:3px}
 @media(max-width:640px){.audio-seek{height:30px}.player-controls{gap:25px}.playlist-item{padding:13px 12px}.live-info{gap:8px}}
+
+.mushaf-word{scroll-margin-top:125px}
+.hifz-mushaf{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.mushaf-word{scroll-margin-top:90px}}
