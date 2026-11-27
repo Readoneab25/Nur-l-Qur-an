@@ -13,7 +13,7 @@
 <p id="loadStatus" class="status" role="status">Loading all Surahs...</p><div id="surahList" class="surah-list"></div></section>
 <section id="lessonPage" class="page hidden">
 <button id="homeBackBtn" class="back-button">← All Surahs</button><div class="lesson-heading"><span id="modeLabel" class="mode-label">MEMORIZE MODE</span><h2 id="ayahTitle"></h2><p id="lessonInstruction"></p></div>
-<div class="progress-card"><div class="progress-label"><span>Ayah progress</span><strong id="progressText">0%</strong></div><div class="progress-track" id="progressBar" role="progressbar" aria-label="Ayah word progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><div class="progress-meta"><span id="wordCountText">0 of 0 words</span><span id="mistakeCountText">0 mistakes</span></div></div>
+<div class="progress-card"><div class="progress-label"><span>Ayah progress</span><strong id="progressText">0%</strong></div><div class="progress-track" id="progressBar" role="progressbar" aria-label="Ayah word progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><div class="progress-meta"><span id="wordCountText">0 of 0 words</span><span id="mistakeCountText">0 unclear attempts</span></div></div>
 <div id="wordBox" class="word-box"><div class="word-box-top"><span class="tiny-label">YOUR RECITATION</span><span id="wordState" class="word-state">Waiting to begin</span></div><p id="emptyMessage">Your correctly recited words will appear here.</p><div id="words" class="words" dir="rtl"></div><p id="feedback" class="feedback" aria-live="polite"></p><p id="hintText" class="hint-text" aria-live="polite"></p></div>
 <section class="audio-card" aria-label="Reference recitation"><div class="audio-heading"><div><span class="tiny-label">LISTEN & LEARN</span><h3>Reference Recitation</h3></div><span class="audio-badge">Qari audio</span></div>
 <label class="field-label" for="reciterSelect">Choose a reciter</label><select id="reciterSelect" class="search-input"><option value="ar.alafasy">Mishary Rashid Alafasy</option></select>
@@ -21,11 +21,11 @@
 <audio id="referenceAudio" controls preload="none"></audio><p id="audioStatus" class="audio-status" aria-live="polite">Listen to the recitation first, then try it yourself.</p></section>
 <section class="listen-card"><div class="listen-card-heading"><div><span class="tiny-label">LIVE RECITATION CHECK</span><h3>Listening Teacher</h3></div><span id="micState" class="mic-state">Microphone off</span></div>
 <p class="listen-help">Speak clearly and naturally. You can recite the whole ayah or continue in short phrases.</p>
-<div class="transcript-panel"><span class="tiny-label">WHAT THE BROWSER HEARD</span><p id="liveTranscript">Your recognised words will appear here.</p></div>
+<div class="transcript-panel"><span class="tiny-label">WHAT THE BROWSER HEARD</span><p id="liveTranscript">Your recognised words will appear here.</p><small id="recognitionQuality" class="recognition-quality">Recognition confidence: waiting for a result.</small></div>
 <button id="listenBtn" class="button listen-button">🎙 Start Listening</button>
 <div class="small-controls"><button id="hintBtn" class="button small-button">Get a Hint</button><button id="revealBtn" class="button small-button">Reveal Current Word</button><button id="resetBtn" class="button small-button">Restart Ayah</button></div>
 <p id="statusText" class="status" aria-live="polite">Tap Start Listening when you are ready.</p>
-<p class="privacy-note">Browser speech recognition may need internet and can mishear Quranic Arabic. Your microphone is not used while reference audio is playing.</p></section>
+<p class="privacy-note">Browser speech recognition may need internet and can mishear Quranic Arabic. Depending on your browser, voice audio may be processed by its speech service. The microphone is not used while reference audio is playing.</p></section>
 <section id="completePanel" class="complete-panel hidden"><div class="complete-icon" aria-hidden="true">✓</div><h2 id="completeTitle">Ayah Complete!</h2><p id="scoreText"></p><p id="sessionScoreText" class="session-score"></p><button id="nextBtn" class="button green-button">Next Ayah →</button></section>
 <p class="accuracy-note">Listening feedback is a practice aid, not a Tajweed certificate or a replacement for a qualified Quran teacher.</p></section>
 <footer>Hifz Teacher • Learn at your own pace</footer></main><script src="script.js"></script></body></html>
