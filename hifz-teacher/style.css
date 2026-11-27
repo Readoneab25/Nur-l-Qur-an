@@ -1,95 +1,69 @@
-* { box-sizing: border-box; }
-:root { color-scheme: dark; --green:#0A2E1F; --gold:#D4AF37; --white:#fff; }
-body {
-  margin:0; min-height:100vh; background:var(--green); color:var(--white);
-  font-family:Arial, sans-serif; padding:18px 14px 28px;
-}
-.app { width:100%; max-width:620px; margin:0 auto; }
-.brand { text-align:center; padding:12px 4px 24px; }
-.brand h1 { margin:0; color:var(--gold); font-size:clamp(2.3rem, 9vw, 3.4rem); }
-.brand p { margin:8px 0 0; font-size:1rem; color:#f5f1df; }
-.home-actions { display:grid; gap:14px; margin:8px 0 30px; }
-.button {
-  border:0; border-radius:14px; min-height:58px; padding:14px 18px;
-  font-size:1.12rem; font-weight:700; cursor:pointer; touch-action:manipulation;
-}
-.button:focus-visible, .surah-card:focus-visible { outline:3px solid white; outline-offset:3px; }
-.green-button { background:#218447; color:white; }
-.gold-button { background:var(--gold); color:#17251c; }
-.section-title { color:var(--gold); font-size:1.35rem; margin:0 0 12px; }
-.surah-card {
-  display:flex; align-items:center; gap:14px; width:100%; min-height:78px;
-  padding:14px; border:1px solid #547568; border-radius:14px;
-  background:#123c2b; color:white; text-align:left; cursor:pointer;
-}
-.surah-number { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#1d6540; color:var(--gold); font-weight:bold; }
-.surah-info { display:grid; gap:5px; flex:1; font-size:1.1rem; }
-.surah-info small { color:#d7e2da; font-size:.9rem; }
-.surah-arrow { color:var(--gold); font-size:2rem; }
-.hidden { display:none !important; }
-.back-button { border:0; background:transparent; color:var(--gold); padding:8px 0 18px; font-size:1rem; cursor:pointer; }
-.lesson-heading { text-align:center; }
-.mode-label { color:var(--gold); font-size:.78rem; font-weight:bold; letter-spacing:1.5px; }
-.lesson-heading h2 { font-size:1.35rem; margin:8px 0; }
-.lesson-heading p { color:#d8e4dc; margin:0 0 16px; }
-.word-box {
-  min-height:210px; padding:20px 14px; border:1px solid #547568;
-  border-radius:18px; background:#102f24; display:flex; flex-direction:column;
-  justify-content:center; align-items:center; text-align:center;
-}
-#emptyMessage { color:#c9d6ce; line-height:1.6; margin:0; }
-.words { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
-.word {
-  display:inline-block; direction:rtl; font-family:"Noto Naskh Arabic","Amiri","Times New Roman",serif;
-  font-size:clamp(2.4rem, 11vw, 3.3rem); line-height:1.8; padding:2px 12px;
-  border-radius:12px; background:#244438; color:white; margin:3px;
-}
-.word.correct { background:#187a3e; }
-.word.wrong { background:#a92d35; }
-.feedback { min-height:24px; color:#ffd5d5; font-size:.95rem; margin:8px 0 0; }
-.hint-text { color:var(--gold); font-size:1.1rem; margin:5px 0 0; }
-.controls { margin-top:16px; }
-.listen-button { width:100%; background:#c8323b; color:white; min-height:66px; font-size:1.2rem; }
-.listen-button.listening { animation:blink 1s infinite; }
-@keyframes blink { 50% { background:#7f151d; box-shadow:0 0 0 5px #c8323b55; } }
-.small-controls { display:flex; justify-content:center; gap:12px; margin-top:12px; }
-.small-button { background:#d8c27b; color:#1d2d22; min-height:44px; min-width:120px; font-size:.98rem; }
-.status { text-align:center; color:#d4e2d8; min-height:24px; font-size:.92rem; }
-.complete-panel { text-align:center; padding:18px 12px; margin-top:14px; border:1px solid #547568; border-radius:16px; background:#123c2b; }
-.complete-panel h2 { color:var(--gold); font-size:1.45rem; }
-.complete-panel p { font-size:1.05rem; }
-.complete-panel .button { width:100%; }
-footer { text-align:center; color:#91a99b; font-size:.8rem; padding:28px 0 0; }
-@media (max-width:360px) {
-  body { padding:12px 10px 22px; }
-  .button { font-size:1rem; }
-  .word { font-size:2.25rem; padding:2px 8px; }
-  .small-button { min-width:0; flex:1; }
-}
-
-/* All-Surah browser */
-.source-note { display:block; margin-top:8px; color:#c5d7cb; font-size:.8rem; }
-.surah-toolbar { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
-.surah-toolbar .section-title { margin:0; }
-.search-input {
-  width:100%; min-height:48px; border:1px solid #547568; border-radius:12px;
-  background:#102f24; color:white; padding:12px 14px; font-size:1rem;
-}
-.search-input::placeholder { color:#b8c9be; }
-.surah-list { display:grid; grid-template-columns:1fr; gap:10px; }
-.surah-card {
-  display:flex; align-items:center; gap:12px; width:100%; min-height:74px;
-  padding:12px; border:1px solid #547568; border-radius:14px;
-  background:#123c2b; color:white; text-align:left; cursor:pointer;
-}
-.surah-card:hover { border-color:var(--gold); background:#194b35; }
-.surah-number { flex:0 0 42px; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:#1d6540; color:var(--gold); font-weight:bold; }
-.surah-info { display:grid; gap:5px; flex:1; min-width:0; font-size:1rem; }
-.surah-info strong { color:#fff; }
-.surah-info small { color:#d7e2da; font-size:.82rem; line-height:1.4; }
-.surah-arrow { color:var(--gold); font-size:2rem; }
-.selected-mode { outline:2px solid white; outline-offset:2px; }
-@media (min-width:560px) {
-  .surah-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .surah-card { min-width:0; }
-}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#0A2E1F;--gold:#D4AF37;--white:#fff;--panel:#102f24;--line:#547568}
+body{margin:0;min-height:100vh;background:var(--green);color:var(--white);font-family:Arial,sans-serif;padding:18px 14px 28px}
+.app{width:100%;max-width:680px;margin:0 auto}
+.brand{text-align:center;padding:10px 4px 24px}.brand-mark{color:var(--gold);font-size:1.8rem}
+.brand h1{margin:0;color:var(--gold);font-size:clamp(2.3rem,9vw,3.4rem);letter-spacing:-1px}
+.brand p{margin:8px 0 0;font-size:1rem;color:#f5f1df}.source-note{display:block;margin-top:8px;color:#c5d7cb;font-size:.8rem}
+.home-actions{display:grid;gap:14px;margin:8px 0 30px}
+.button{border:0;border-radius:14px;min-height:54px;padding:13px 16px;font-size:1rem;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform .15s ease,filter .15s ease}
+.button:active{transform:scale(.98)}.button:disabled{opacity:.55;cursor:wait}
+.button:focus-visible,.surah-card:focus-visible,.search-input:focus-visible{outline:3px solid white;outline-offset:3px}
+.green-button{background:#218447;color:white}.gold-button{background:var(--gold);color:#17251c}
+.section-title{color:var(--gold);font-size:1.35rem;margin:0 0 12px}
+.surah-toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.search-input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:white;padding:12px 14px;font-size:1rem}
+.search-input::placeholder{color:#b8c9be}
+.surah-list{display:grid;grid-template-columns:1fr;gap:10px}
+.surah-card{display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#123c2b;color:white;text-align:left;cursor:pointer}
+.surah-card:hover{border-color:var(--gold);background:#194b35}
+.surah-number{flex:0 0 42px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1d6540;color:var(--gold);font-weight:bold}
+.surah-info{display:grid;gap:5px;flex:1;min-width:0;font-size:1rem}.surah-info small{color:#d7e2da;font-size:.82rem;line-height:1.4}
+.surah-arrow{color:var(--gold);font-size:2rem}.empty-results{grid-column:1/-1;color:#d7e2da;text-align:center;padding:22px}
+.hidden{display:none!important}
+.back-button{border:0;background:transparent;color:var(--gold);padding:8px 0 18px;font-size:1rem;cursor:pointer}
+.lesson-heading{text-align:center}.mode-label{display:inline-block;color:var(--gold);font-size:.78rem;font-weight:bold;letter-spacing:1.5px}
+.lesson-heading h2{font-size:1.3rem;margin:8px 0}.lesson-heading p{color:#d8e4dc;margin:0 0 16px;line-height:1.5}
+.progress-card,.word-box,.audio-card,.listen-card,.complete-panel{border:1px solid var(--line);border-radius:18px;background:#123629}
+.progress-card{padding:14px 16px;margin:12px 0}.progress-label,.progress-meta{display:flex;justify-content:space-between;gap:12px;font-size:.85rem;color:#d8e4dc}
+.progress-label strong{color:var(--gold)}.progress-track{height:9px;background:#294b3c;border-radius:20px;overflow:hidden;margin:10px 0 8px}
+.progress-track span{display:block;width:0;height:100%;background:var(--gold);border-radius:20px;transition:width .25s ease}
+.progress-meta{font-size:.78rem;color:#b9cfc1}
+.word-box{min-height:210px;padding:16px 14px 20px;background:var(--panel);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.word-box-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.tiny-label{color:#a9c5b4;font-size:.68rem;letter-spacing:1.3px;font-weight:700}.word-state{color:var(--gold);font-size:.76rem}
+#emptyMessage{color:#c9d6ce;line-height:1.6;margin:0}
+.words{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+.word{display:inline-block;direction:rtl;font-family:"Noto Naskh Arabic","Amiri","Times New Roman",serif;font-size:clamp(2.1rem,9vw,3.1rem);line-height:1.8;padding:2px 11px;border-radius:12px;background:#244438;color:white;margin:3px}
+.word.correct{background:#187a3e}.word.current-word{background:#66521c;outline:1px solid var(--gold)}.word.wrong{background:#a92d35;outline:1px solid #ffc2c2}
+.feedback{min-height:24px;color:#ffd5d5;font-size:.9rem;line-height:1.6;margin:12px 0 0;overflow-wrap:anywhere}
+.hint-text{color:var(--gold);font-size:1.1rem;line-height:1.7;margin:5px 0 0;direction:rtl}
+.audio-card,.listen-card{padding:16px;margin-top:14px}
+.audio-heading,.listen-card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.audio-heading h3,.listen-card-heading h3{margin:4px 0 0;font-size:1.05rem}
+.audio-badge,.mic-state{color:var(--gold);background:#244438;padding:7px 9px;border-radius:20px;font-size:.72rem;white-space:nowrap}
+.field-label{display:block;color:#d8e4dc;font-size:.83rem;margin:0 0 7px}
+.audio-actions{display:grid;grid-template-columns:1fr auto;gap:9px;margin:10px 0}
+.audio-button{background:#d4af37;color:#1a2b20;min-height:48px}
+.small-button{background:#d8c27b;color:#1d2d22;min-height:44px;padding:10px 12px;font-size:.86rem}
+#referenceAudio{width:100%;height:42px;margin-top:2px;accent-color:var(--gold)}
+.audio-status{color:#c6d8cd;font-size:.8rem;line-height:1.5;margin:8px 0 0}
+.listen-help{color:#c9d6ce;font-size:.88rem;line-height:1.55;margin:0 0 12px}
+.transcript-panel{background:#0b261b;border:1px solid #365a48;border-radius:12px;padding:11px 12px;margin-bottom:12px}
+.transcript-panel p{min-height:22px;color:#f2ead1;font-size:.95rem;line-height:1.6;margin:7px 0 0;overflow-wrap:anywhere}
+.listen-button{width:100%;background:#c8323b;color:white;min-height:62px;font-size:1.12rem}
+.listen-button.listening{background:#8c1d27;box-shadow:0 0 0 4px #c8323b40}
+.small-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.small-controls .small-button{min-width:0;min-height:48px}
+.status{text-align:center;color:#d4e2d8;min-height:22px;font-size:.86rem;line-height:1.5;margin:12px 0}
+.privacy-note,.accuracy-note{color:#9db4a5;font-size:.74rem;line-height:1.55;text-align:center}
+.privacy-note{margin:10px 2px 0}
+.complete-panel{text-align:center;padding:20px 14px;margin-top:14px;background:#123c2b}
+.complete-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto;border-radius:50%;background:#187a3e;color:white;font-size:1.5rem}
+.complete-panel h2{color:var(--gold);font-size:1.4rem;margin:12px 0 8px}.complete-panel p{font-size:.95rem;line-height:1.55}
+.session-score{color:#c7dacd;font-size:.83rem!important}.complete-panel .button{width:100%;margin-top:8px}
+.accuracy-note{margin:14px 4px 0}
+footer{text-align:center;color:#91a99b;font-size:.8rem;padding:28px 0 0}
+@media(min-width:560px){.surah-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){body{padding:12px 10px 22px}.audio-actions{grid-template-columns:1fr}.small-controls{grid-template-columns:1fr 1fr}.small-controls .small-button:last-child{grid-column:1/-1}.word{font-size:2rem;padding:2px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
