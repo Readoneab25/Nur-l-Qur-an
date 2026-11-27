@@ -4,7 +4,7 @@ const API = "https://api.alquran.cloud/v1";
 const $ = id => document.getElementById(id);
 let allSurahs = [], currentSurah = null, ayahs = [], mode = "memorize";
 let ayahIndex = 0, wordIndex = 0, ayahUnconfirmed = 0, sessionUnconfirmed = 0, sessionCorrect = 0;
-let recognition = null, listening = false, silenceTimer = null, restartTimer = null;
+let recognition = null, listening = false, silenceTimer = null, restartTimer = null, recognitionRestarts = 0;
 let repeatAudio = false, processedResults = new Set(), surahCache = new Map(), recitersLoaded = false;
 let currentWordUnconfirmed = false;
 const CACHE_PREFIX = "hifz-teacher-surah-v1-";
@@ -102,9 +102,7 @@ async function openSurah(s) {
 async function loadReciters() {
   if (recitersLoaded) return;
   try {
-    const r = await fetch(API + "/edition/format/audio?language=ar");
-    if (!r.ok) throw new Error("Reciter list unavailable");
-    const j = await r.json();
+    const j = await fetchJson(API + "/edition/format/audio?language=ar");
     const list = (j.data || []).filter(x => x.language === "ar" && x.identifier);
     const preferred = ["ar.alafasy","ar.husary","ar.abdurrahmaansudais","ar.minshawi"];
     const options = [...preferred.map(id => list.find(x => x.identifier === id)).filter(Boolean), ...list.filter(x => !preferred.includes(x.identifier)).slice(0,12)];
@@ -276,7 +274,7 @@ function makeRecognition() {
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR)return null;
   const rec=new SR(); rec.lang="ar-SA"; rec.continuous=true; rec.interimResults=true; rec.maxAlternatives=5;
-  rec.onstart=()=>{$("micState").textContent="Microphone on";};
+  rec.onstart=()=>{recognitionRestarts=0;$("micState").textContent="Microphone on";};
   rec.onaudiostart=()=>{$("micState").textContent="Hearing audio";};
   rec.onspeechstart=()=>{$("micState").textContent="Hearing speech";};
   rec.onresult=event=>{
@@ -306,11 +304,21 @@ function makeRecognition() {
     if(!listening||recognition!==rec)return;
     processedResults.clear();
     clearTimeout(restartTimer);
+    recognitionRestarts++;
+    const delay=Math.min(400*Math.pow(2,recognitionRestarts-1),5000);
+    $("micState").textContent="Reconnecting…";
     restartTimer=setTimeout(()=>{
       if(!listening||recognition!==rec)return;
       try {rec.start();}
-      catch(_) {listening=false;setListeningUI(false);$("statusText").textContent="The browser paused its speech service. Tap Start Listening to resume.";}
-    },450);
+      catch(_) {
+        if(recognitionRestarts<5) {
+          rec.onend();
+        } else {
+          listening=false;setListeningUI(false);
+          $("statusText").textContent="The browser speech service keeps disconnecting. Check your connection, then tap Start Listening again.";
+        }
+      }
+    },delay);
   };
   return rec;
 }
