@@ -1,31 +1,55 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0A2E1F"><meta name="description" content="A Quran memorisation and recitation practice companion.">
-<title>Hifz Teacher</title><link rel="preconnect" href="https://api.alquran.cloud"><link rel="preconnect" href="https://cdn.islamic.network"><link rel="stylesheet" href="style.css">
-</head><body><main class="app">
-<header class="brand"><div class="brand-mark" aria-hidden="true">۞</div><h1>Hifz Teacher</h1><p>Your Quran Teacher, Always With You</p><small class="source-note">Uthmani Quran text and recitation audio • AlQuran.cloud</small></header>
-<section id="homePage" class="page">
-<h2 class="section-title">Choose your learning mode</h2><div class="home-actions">
-<button id="memorizeHomeBtn" class="button green-button" aria-pressed="true">I Want To Memorize</button>
-<button id="practiceHomeBtn" class="button gold-button" aria-pressed="false">I Want To Practice</button></div>
-<div class="surah-toolbar"><h2 class="section-title">All 114 Surahs</h2><input id="surahSearch" class="search-input" type="search" placeholder="Search by surah name or number..." aria-label="Search surahs"></div>
-<p id="loadStatus" class="status" role="status">Loading all Surahs...</p><div id="surahList" class="surah-list"></div></section>
-<section id="lessonPage" class="page hidden">
-<button id="homeBackBtn" class="back-button">← All Surahs</button><div class="lesson-heading"><span id="modeLabel" class="mode-label">MEMORIZE MODE</span><h2 id="ayahTitle"></h2><p id="lessonInstruction"></p></div>
-<div class="progress-card"><div class="progress-label"><span>Ayah progress</span><strong id="progressText">0%</strong></div><div class="progress-track" id="progressBar" role="progressbar" aria-label="Ayah word progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressFill"></span></div><div class="progress-meta"><span id="wordCountText">0 of 0 words</span><span id="mistakeCountText">0 unclear attempts</span></div></div>
-<div id="wordBox" class="word-box"><div class="word-box-top"><span class="tiny-label">YOUR RECITATION</span><span id="wordState" class="word-state">Waiting to begin</span></div><p id="emptyMessage">Your correctly recited words will appear here.</p><div id="words" class="words" dir="rtl"></div><p id="feedback" class="feedback" aria-live="polite"></p><p id="hintText" class="hint-text" aria-live="polite"></p></div>
-<section class="audio-card" aria-label="Reference recitation"><div class="audio-heading"><div><span class="tiny-label">LISTEN & LEARN</span><h3>Reference Recitation</h3></div><span class="audio-badge">Qari audio</span></div>
-<label class="field-label" for="reciterSelect">Choose a reciter</label><select id="reciterSelect" class="search-input"><option value="ar.alafasy">Mishary Rashid Alafasy</option></select>
-<div class="audio-actions"><button id="playReferenceBtn" class="button audio-button">▶ Listen to this Ayah</button><button id="repeatAudioBtn" class="button small-button" aria-pressed="false">Repeat: Off</button></div>
-<audio id="referenceAudio" controls preload="none"></audio><p id="audioStatus" class="audio-status" aria-live="polite">Listen to the recitation first, then try it yourself.</p></section>
-<section class="listen-card"><div class="listen-card-heading"><div><span class="tiny-label">LIVE RECITATION CHECK</span><h3>Listening Teacher</h3></div><span id="micState" class="mic-state">Microphone off</span></div>
-<p class="listen-help">Speak clearly and naturally. You can recite the whole ayah or continue in short phrases.</p>
-<div class="transcript-panel"><span class="tiny-label">WHAT THE BROWSER HEARD</span><p id="liveTranscript">Your recognised words will appear here.</p><small id="recognitionQuality" class="recognition-quality">Browser confidence: waiting for a result.</small></div>
-<button id="listenBtn" class="button listen-button">🎙 Start Listening</button>
-<div class="small-controls"><button id="hintBtn" class="button small-button">Get a Hint</button><button id="revealBtn" class="button small-button">Reveal Current Word</button><button id="resetBtn" class="button small-button">Restart Ayah</button></div>
-<p id="statusText" class="status" aria-live="polite">Tap Start Listening when you are ready.</p>
-<p class="privacy-note">Browser speech recognition may need internet and can mishear Quranic Arabic. Depending on your browser, voice audio may be processed by its speech service. The microphone is not used while reference audio is playing.</p></section>
-<section id="completePanel" class="complete-panel hidden"><div class="complete-icon" aria-hidden="true">✓</div><h2 id="completeTitle">Ayah Complete!</h2><p id="scoreText"></p><p id="sessionScoreText" class="session-score"></p><button id="nextBtn" class="button green-button">Next Ayah →</button></section>
-<p class="accuracy-note">Listening feedback is a practice aid, not a Tajweed certificate or a replacement for a qualified Quran teacher.</p></section>
-<footer>Hifz Teacher • Learn at your own pace</footer></main><script src="script.js"></script></body></html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A2E1F"><meta name="description" content="Read the Quran, listen to recitations, explore the 99 Names of Allah and practise Hifz.">
+<title>Hifz Teacher • Nur-l-Qur'an</title>
+<link rel="preconnect" href="https://api.alquran.cloud"><link rel="preconnect" href="https://cdn.islamic.network">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div class="app-shell">
+<header class="topbar"><a class="brand" href="#" aria-label="Nur-l-Qur'an home"><span class="brand-mark">۞</span><span><strong>Nur-l-Qur'an</strong><small>Read • Listen • Memorise</small></span></a><span class="topbar-note">A peaceful place for your Quran journey</span></header>
+<nav class="main-nav" aria-label="Main sections">
+<button class="nav-btn active" data-page="hifzPage">🎙 <span>Hifz Teacher</span></button>
+<button class="nav-btn" data-page="readPage">📖 <span>Read Quran</span></button>
+<button class="nav-btn" data-page="audioPage">♫ <span>Recitations</span></button>
+<button class="nav-btn" data-page="namesPage">✧ <span>99 Names</span></button>
+</nav>
+<main>
+<section id="hifzPage" class="page active-page">
+<div class="hero compact"><span class="eyebrow">YOUR PERSONAL RECITATION COMPANION</span><h1>Hifz Teacher</h1><p>Recite continuously. Follow your place. Receive a gentle vibration when a word may need another try.</p></div>
+<div class="panel selector-panel"><div class="field-group"><label for="hifzSurah">Choose a Surah</label><select id="hifzSurah"></select></div>
+<div class="mode-switch" role="group" aria-label="Recitation mode"><button id="memorizeMode" class="mode-choice selected">Memorise</button><button id="followMode" class="mode-choice">Follow the text</button></div>
+<div class="toolbar-row"><label class="toggle-line"><input type="checkbox" id="hideText" checked> Hide Quran text</label><label class="toggle-line"><input type="checkbox" id="vibrationToggle" checked> Vibration alerts</label></div>
+<div class="toolbar-row"><label class="toggle-line"><input type="checkbox" id="autoScroll" checked> Follow my place</label><button id="showHifzText" class="text-button">Reveal text</button></div>
+<div class="hifz-actions"><button id="startHifz" class="primary-btn">🎙 Start continuous listening</button><button id="stopHifz" class="secondary-btn" disabled>Pause</button></div>
+<div id="hifzStatus" class="status-line" role="status">Choose a Surah, then start when ready.</div>
+<div class="live-info"><div><small>LIVE RECOGNITION</small><p id="heardText">Your recognised words will appear here.</p></div><div class="live-stat"><strong id="hifzPercent">0%</strong><small>Surah progress</small></div></div>
+<div class="progress-track"><span id="hifzProgress"></span></div>
+<div class="stat-row"><span id="positionText">Ayah 1 • Word 1</span><span id="confirmedText">0 words confirmed</span><span id="alertText">0 alerts</span></div></div>
+<div class="panel"><div class="section-heading"><div><span class="eyebrow">LIVE MUSHAF</span><h2 id="hifzTitle">Select a Surah</h2></div><span class="live-pill" id="listenState">READY</span></div><p class="subtle">Your place is tracked across the whole Surah. It will not stop after each Ayah.</p><div id="hifzMushaf" class="mushaf hifz-mushaf" dir="rtl"></div></div>
+<div class="notice">Listening uses your browser's Arabic speech-recognition service. A vibration means the recognised words did not match the expected sequence; it may be a recognition error, not necessarily your recitation. This tool cannot grade Tajweed or certify correctness. A qualified teacher remains the best source of correction.</div>
+</section>
+
+<section id="readPage" class="page">
+<div class="hero compact"><span class="eyebrow">THE NOBLE QUR'AN</span><h1>Read Quran</h1><p>Read the complete Quran with Uthmani Arabic text and translation, using the same AlQuran.cloud source as your original Nur-l-Qur'an website.</p></div>
+<div class="panel"><div class="field-group"><label for="readSurah">Select Surah</label><select id="readSurah"></select></div><div class="toolbar-row"><label class="toggle-line"><input id="translationToggle" type="checkbox" checked> Show English translation</label><label class="toggle-line"><input id="readerLarge" type="checkbox"> Larger Arabic text</label></div><div id="readerStatus" class="status-line">Loading Surahs…</div><div class="section-heading"><div><h2 id="readerTitle">Choose a Surah</h2><p id="readerMeta" class="subtle"></p></div><button id="readerTop" class="text-button">Back to top ↑</button></div><div id="readerMushaf" class="mushaf reader-mushaf" dir="rtl"></div></div>
+</section>
+
+<section id="audioPage" class="page">
+<div class="hero compact"><span class="eyebrow">LISTEN TO THE QUR'AN</span><h1>Beautiful Recitations</h1><p>Choose a Qari and listen to a complete Surah with continuous ayah-to-ayah playback. No embedded iframe player.</p></div>
+<div class="panel audio-player-panel"><div class="field-group"><label for="audioSurah">Choose Surah</label><select id="audioSurah"></select></div><div class="field-group"><label for="audioReciter">Choose reciter</label><select id="audioReciter"><option value="ar.alafasy">Mishary Rashid Alafasy</option><option value="ar.husary">Mahmoud Khalil Al-Husary</option><option value="ar.minshawi">Muhammad Siddiq Al-Minshawi</option><option value="ar.sudais">Abdurrahman As-Sudais</option><option value="ar.mahermuaiqly">Maher Al Muaiqly</option></select></div>
+<div class="now-playing"><span class="eyebrow">NOW PLAYING</span><h2 id="audioNowTitle">Choose a Surah</h2><p id="audioNowMeta">Ready when you are</p><div class="audio-progress"><span id="audioProgress"></span></div><div class="audio-times"><span id="audioCurrentTime">0:00</span><span id="audioDuration">0:00</span></div>
+<div class="player-controls"><button id="audioPrev" class="round-control" aria-label="Previous ayah">‹|</button><button id="audioPlay" class="play-control" aria-label="Play">▶</button><button id="audioNext" class="round-control" aria-label="Next ayah">|›</button></div><div class="player-extra"><label class="toggle-line"><input id="audioRepeat" type="checkbox"> Repeat current Ayah</label><label class="toggle-line"><input id="audioAutoNext" type="checkbox" checked> Continue through Surah</label></div><audio id="surahAudio" preload="none"></audio></div><p id="audioStatus" class="status-line">Select a Surah and press play.</p></div>
+<div class="panel"><div class="section-heading"><div><span class="eyebrow">PLAYLIST</span><h2 id="playlistTitle">Surah playlist</h2></div><span class="live-pill">AYAH BY AYAH</span></div><div id="audioPlaylist" class="playlist"></div></div>
+<div class="notice">Audio is streamed from the AlQuran.cloud / Islamic Network audio service. An internet connection is required. Playback availability can vary by reciter and network.</div>
+</section>
+
+<section id="namesPage" class="page">
+<div class="hero compact"><span class="eyebrow">ASMA UL HUSNA</span><h1>99 Names of Allah</h1><p>Explore the names, Arabic forms, transliterations and meanings from the original Nur-l-Qur'an names page.</p></div>
+<div class="panel"><input id="namesSearch" class="search-input" type="search" placeholder="Search Arabic name, transliteration or meaning…" aria-label="Search the Names of Allah"><p id="namesCount" class="status-line">99 Names</p><div id="namesGrid" class="names-grid"></div></div>
+<div class="notice">Translations and short explanations are learning aids. For detailed meanings and creed-related study, consult reliable Islamic scholarship.</div>
+</section>
+</main>
+<footer class="footer">نور القرآن • Made with care for the Ummah</footer>
+</div><script src="script.js"></script></body></html>
