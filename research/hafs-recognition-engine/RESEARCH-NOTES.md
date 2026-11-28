@@ -57,3 +57,18 @@ This cannot be answered with synthetic tones. It requires consented, licensed, h
 - Investigate energy-aware segmentation and pause handling without deleting weak consonants or breathy sounds.
 - Measure compute time and memory for realistic recitation lengths.
 - Define a phonetic test matrix with a qualified teacher before implementing letter-specific claims.
+
+## Arabic phonetic evidence — useful, but not directly transferable
+
+Arabic phonetics research shows that some consonant contrasts are cued by several acoustic properties, not one universal frequency threshold. For example, studies of plain versus emphatic coronal consonants discuss combinations of voice-onset time, spectral properties of stop bursts, and changes in adjacent-vowel formants (including F1/F2). These findings support investigating richer, time-local acoustic features rather than treating a whole-word MFCC distance as a letter detector.
+
+References:
+- Kulikov, *Voice and Emphasis in Arabic Coronal Stops: Evidence for Phonological Compensation* (2021/2022): https://pmc.ncbi.nlm.nih.gov/articles/PMC9185181/
+- Jongman, Herd & Al-Masri, *Acoustic Correlates of Emphasis in Arabic* (ICPhS 2007): https://www.icphs2007.de/conference/Papers/1235/1235.pdf
+- El-Halees, *The role of F1 in the place-of-articulation distinction in Arabic* (1985): https://doi.org/10.1016/S0095-4470(19)30760-0
+
+**Critical caveat:** these studies examine particular Arabic varieties, speakers and experimental speech contexts. They are not a validated acoustic specification for Qur'anic recitation in Hafs 'an 'Asim. We must not directly copy their numerical thresholds or assume dialect speech patterns map exactly to tajwid-governed recitation. A qualified Qur'an teacher and a phonetician must define and review the actual target contrasts.
+
+## Implication for the next feature work
+
+A future feature-analysis experiment should extract time-local measures around candidate consonant and vowel intervals (for example, spectral moments for frication/bursts and formant trajectories for adjacent vowels) alongside MFCCs. These measurements should be presented as raw/derived evidence for expert review, not automatic pass/fail labels.
