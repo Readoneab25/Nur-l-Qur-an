@@ -16,7 +16,10 @@ class DTWResult:
 
 
 def _validate_sequence(sequence: np.ndarray, name: str) -> np.ndarray:
-    array = np.asarray(sequence, dtype=np.float64)
+    raw = np.asarray(sequence)
+    if np.iscomplexobj(raw):
+        raise ValueError(f"{name} must contain real-valued features.")
+    array = np.asarray(raw, dtype=np.float64)
     if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
         raise ValueError(f"{name} must be a non-empty 2D feature matrix.")
     if not np.all(np.isfinite(array)):
@@ -44,9 +47,11 @@ def dtw_distance(
 
     n, m = ref.shape[0], test.shape[0]
     minimum_window = abs(n - m)
-    if not isinstance(window, (int, np.integer)) or window < 0:
+    if (not isinstance(window, (int, np.integer))
+            or isinstance(window, (bool, np.bool_)) or window < 0):
         raise ValueError("DTW window must be a non-negative integer.")
-    if not isinstance(max_cells, (int, np.integer)) or max_cells <= 0:
+    if (not isinstance(max_cells, (int, np.integer))
+            or isinstance(max_cells, (bool, np.bool_)) or max_cells <= 0):
         raise ValueError("max_cells must be a positive integer.")
     # A path must be able to reach the end even when sequence lengths differ.
     # The extra 50 frames (500 ms at the default 10 ms hop) bound work for
