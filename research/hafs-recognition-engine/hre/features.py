@@ -5,6 +5,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.fft import dct
 
+from .preprocess import prepare_for_features
+
 
 def _hz_to_mel(frequency: np.ndarray | float) -> np.ndarray:
     return 2595.0 * np.log10(1.0 + np.asarray(frequency) / 700.0)
@@ -92,6 +94,7 @@ def mfcc_features(
     n_fft: int = 512,
     frame_ms: float = 25.0,
     hop_ms: float = 10.0,
+    preemphasis: float = 0.97,
 ) -> np.ndarray:
     """Compute MFCC-style frame features without a learned model.
 
@@ -103,8 +106,9 @@ def mfcc_features(
     if n_fft < 16 or n_fft & (n_fft - 1):
         raise ValueError("n_fft must be a power of two and at least 16.")
 
+    prepared = prepare_for_features(samples, emphasis=preemphasis)
     frames = frame_signal(
-        samples, sample_rate, frame_ms=frame_ms, hop_ms=hop_ms
+        prepared, sample_rate, frame_ms=frame_ms, hop_ms=hop_ms
     )
     if frames.shape[1] > n_fft:
         raise ValueError("n_fft must be at least as large as the analysis frame.")
