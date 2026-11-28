@@ -98,7 +98,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 seen.add(rid)
             if not isinstance(role, str) or role not in REVIEWER_ROLES:
                 issues.append(AnnotationIssue(path + ".role", "unrecognised reviewer role"))
-            if role in REVIEWER_ROLES and (
+            if isinstance(role, str) and role in REVIEWER_ROLES and (
                 reviewer.get("qualification_verified") is not True
                 or not _nonempty(reviewer.get("qualification_evidence_ref"))
             ):
@@ -121,7 +121,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
             issues.append(AnnotationIssue("adjudication_status", "agreed requires every reviewer to agree"))
     if status == "adjudicated":
         if isinstance(reviewers, list) and not any(
-            isinstance(r, Mapping) and r.get("outcome") in {"disagree", "needs_adjudication"}
+            isinstance(r, Mapping) and isinstance(r.get("outcome"), str) and r.get("outcome") in {"disagree", "needs_adjudication"}
             for r in reviewers
         ):
             issues.append(AnnotationIssue("reviewers", "adjudication requires an original disagreement or needs_adjudication outcome"))
