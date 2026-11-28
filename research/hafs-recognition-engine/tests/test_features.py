@@ -79,3 +79,8 @@ def test_mel_filterbank_rejects_unresolvable_configuration():
 def test_mel_filterbank_rejects_nonfinite_bounds():
     with pytest.raises(ValueError, match="finite"):
         mel_filterbank(16000, low_hz=float("nan"))
+
+
+def test_frame_signal_rejects_complex_audio():
+    with pytest.raises(ValueError, match="Complex-valued"):
+        frame_signal(np.array([1 + 2j, 2 + 3j]), 16000)
