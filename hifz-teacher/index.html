@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b3d3a">
-<meta name="description" content="Nur-l-Qur'an — read the Quran, listen to continuous recitations, explore the 99 Names of Allah, and practise Hifz with live speech recognition.">
+<meta name="description" content="Nur-l-Qur'an — practise continuous Hifz with live speech recognition across whole Surahs, read Quran, listen to recitations, explore 99 Names.">
 <title>Hifz Teacher • Nur-l-Qur'an</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -41,13 +41,13 @@
   <div class="hero compact">
     <span class="eyebrow">Your personal recitation companion</span>
     <h1>Hifz Teacher</h1>
-    <p>Recite from memory. The app follows word by word and gently alerts you when something may need another try.</p>
+    <p>Recite continuously across ayahs — no need to stop and wait after each verse. The app follows word by word and only marks possible mismatches.</p>
   </div>
 
   <div class="demo-strip" role="note">
     <span><span class="step">1</span>Pick a Surah</span>
     <span><span class="step">2</span>Tap <strong>Start listening</strong></span>
-    <span><span class="step">3</span>Recite — watch progress &amp; alerts</span>
+    <span><span class="step">3</span>Recite continuously — no pause between ayahs</span>
   </div>
 
   <div class="panel selector-panel">
@@ -104,12 +104,12 @@
       </div>
       <span class="live-pill" id="listenState">READY</span>
     </div>
-    <p class="subtle">Your place is tracked across the whole Surah — it does not stop after each ayah.</p>
+    <p class="subtle">Tracked across the whole Surah — keep going from ayah to ayah; you do not wait for a per-ayah “OK”.</p>
     <div id="hifzMushaf" class="mushaf hifz-mushaf" dir="rtl"></div>
   </div>
 
   <div class="notice">
-    Uses your browser’s Arabic speech recognition (best in Chrome). A vibration means the recognised words did not match the expected sequence — that can be a recognition error, not necessarily your recitation. This tool does not grade Tajweed. A qualified teacher remains the best source of correction.
+    Uses your browser’s Arabic speech recognition (best in Chrome). Listening is continuous across ayahs. A vibration means a possible mismatch — that can be a recognition error, not necessarily your recitation. This tool does not grade Tajweed. A qualified teacher remains the best source of correction.
   </div>
 </section>
 
@@ -221,5 +221,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/gh/Readoneab25/Nur-l-Qur-an@a88ad6b6978413356557de7bd1d4d1aa014192a8/hifz-teacher/script.js"></script>
+<script src="./continuous-flow.js"></script>
 </body>
 </html>
