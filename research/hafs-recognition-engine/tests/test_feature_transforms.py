@@ -40,7 +40,7 @@ def test_feature_stack_dimensions_are_explicit():
     values = np.ones((10, 13), dtype=np.float32)
     assert mfcc_feature_stack(values).shape == (10, 39)
     assert mfcc_feature_stack(values, include_delta_deltas=False).shape == (10, 26)
-    assert mfcc_feature_stack(values, include_deltas=False).shape == (10, 13)
+    assert mfcc_feature_stack(values, include_deltas=False, include_delta_deltas=False).shape == (10, 13)
 
 
 def test_feature_stack_rejects_delta_delta_without_delta():
