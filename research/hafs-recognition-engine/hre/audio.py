@@ -64,13 +64,17 @@ def load_wav(
     file_path = Path(path)
     if not file_path.is_file():
         raise FileNotFoundError(file_path)
-    if not np.isfinite(max_duration_seconds) or max_duration_seconds <= 0:
+    if (isinstance(max_duration_seconds, (bool, np.bool_))
+            or not isinstance(max_duration_seconds, (int, float, np.number))
+            or not np.isfinite(max_duration_seconds) or max_duration_seconds <= 0):
         raise ValueError("max_duration_seconds must be finite and positive.")
     if (not isinstance(max_file_bytes, (int, np.integer))
             or isinstance(max_file_bytes, (bool, np.bool_)) or max_file_bytes <= 0):
         raise ValueError("max_file_bytes must be a positive integer.")
     if (not isinstance(min_sample_rate, (int, np.integer))
+            or isinstance(min_sample_rate, (bool, np.bool_))
             or not isinstance(max_sample_rate, (int, np.integer))
+            or isinstance(max_sample_rate, (bool, np.bool_))
             or min_sample_rate <= 0 or max_sample_rate < min_sample_rate):
         raise ValueError("Invalid sample-rate limits.")
     # Reject oversized files before scipy allocates an array for their payload.
