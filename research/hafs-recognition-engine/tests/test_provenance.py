@@ -13,7 +13,7 @@ def sample():
         "rights": {
             "status": "verified",
             "license_or_permission": "written research and product permission",
-            "rights_holder_id": "recording rights holder",
+            "rights_holder_id": "rights_holder_001",
             "evidence_ref": "private:rights-contract-001",
             "allowed_uses": ["internal_research", "engine_validation"],
         },
