@@ -35,9 +35,17 @@ python -m pytest -q
 
 - `hre/audio.py`: safe WAV loading and PCM normalization.
 - `hre/features.py`: framing, mel filterbank and MFCC-style feature extraction.
-- `hre/dtw.py`: memory-conscious constrained DTW with input validation.
+- `hre/dtw.py`: memory-conscious constrained DTW with input validation and a compute budget.
+- `hre/preprocess.py`: DC-offset removal and configurable pre-emphasis (no automatic gain control).
+- `hre/spectral.py`: frame-level spectral centroid, spread, skewness, kurtosis, zero-crossing rate, RMS and spectral flux.
+- `hre/quality.py`: descriptive clipping, RMS, DC-offset and low-energy measurements.
 - `hre/analysis.py`: high-level comparison result with explicit research-only status.
-- `tests/`: deterministic unit tests.
+- `data/`: privacy-conscious annotation schema and a documented CC0 candidate dataset; no audio is stored in Git.
+- `tests/`: deterministic unit tests, including manifest schema checks.
+
+## Automated tests
+
+GitHub Actions runs the Python test suite on GitHub-hosted runners. The owner does not need a PC. Synthetic-signal tests verify numerical behaviour only; they do not demonstrate Arabic pronunciation accuracy.
 
 ## Next research gates
 
