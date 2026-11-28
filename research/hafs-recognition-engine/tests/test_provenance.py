@@ -1,6 +1,9 @@
 from copy import deepcopy
+import hashlib
+import pytest
+import hashlib
 
-from hre.provenance import asset_eligible_for, validate_asset_record
+from hre.provenance import asset_eligible_for, audio_file_matches_record, sha256_file, validate_asset_record
 
 
 def sample():
@@ -97,3 +100,24 @@ def test_personal_names_and_contact_like_ids_are_rejected():
     assert validate_asset_record(r)
     r=sample(); r["asset_id"]="name@example.com"
     assert validate_asset_record(r)
+
+def test_audio_file_digest_matches_approved_manifest(tmp_path):
+    path = tmp_path / "private-audio.wav"
+    payload = b"fictional audio bytes"
+    path.write_bytes(payload)
+    record = sample()
+    record["audio_sha256"] = hashlib.sha256(payload).hexdigest()
+    assert sha256_file(path) == record["audio_sha256"]
+    assert audio_file_matches_record(record, path)
+
+
+def test_audio_file_digest_mismatch_and_size_limit_fail_closed(tmp_path):
+    path = tmp_path / "private-audio.wav"
+    path.write_bytes(b"changed audio bytes")
+    assert not audio_file_matches_record(sample(), path)
+    with pytest.raises(ValueError, match="size limit"):
+        sha256_file(path, max_file_bytes=2)
+
+
+def test_audio_file_digest_rejects_missing_file(tmp_path):
+    assert not audio_file_matches_record(sample(), tmp_path / "missing.wav")
