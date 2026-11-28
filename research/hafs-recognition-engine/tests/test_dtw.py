@@ -1,0 +1,37 @@
+import numpy as np
+import pytest
+
+from hre.dtw import dtw_distance
+
+
+def test_identical_sequences_have_zero_cost():
+    sequence = np.array([[0.0, 1.0], [1.0, 0.0], [0.5, 0.5]])
+    result = dtw_distance(sequence, sequence)
+    assert result.normalized_cost == pytest.approx(0.0)
+    assert result.path_length == 3
+
+
+def test_dtw_handles_different_speeds_with_repeated_frames():
+    reference = np.array([[0.0], [1.0], [2.0], [3.0]])
+    slower = np.array([[0.0], [0.0], [1.0], [2.0], [2.0], [3.0]])
+    result = dtw_distance(reference, slower, window=3)
+    assert result.normalized_cost == pytest.approx(0.0)
+    assert result.reference_frames == 4
+    assert result.comparison_frames == 6
+
+
+def test_dtw_rejects_mismatched_feature_dimensions():
+    with pytest.raises(ValueError, match="dimensions"):
+        dtw_distance(np.ones((3, 2)), np.ones((4, 3)))
+
+
+def test_dtw_rejects_empty_and_non_finite_features():
+    with pytest.raises(ValueError):
+        dtw_distance(np.empty((0, 2)), np.ones((2, 2)))
+    with pytest.raises(ValueError, match="non-finite"):
+        dtw_distance(np.array([[np.nan]]), np.array([[0.0]]))
+
+
+def test_dtw_rejects_impossible_window():
+    with pytest.raises(ValueError, match="No valid"):
+        dtw_distance(np.ones((5, 2)), np.ones((1, 2)), window=0)
