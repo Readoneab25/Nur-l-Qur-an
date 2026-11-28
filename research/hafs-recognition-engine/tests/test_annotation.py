@@ -1,0 +1,52 @@
+from copy import deepcopy
+from hre.annotation import is_gold_label_eligible, validate_annotation
+
+def sample():
+    return {
+        "annotation_id":"ann_0001","sample_id":"sample_001","speaker_id":"speaker_001",
+        "qiraah":"Hafs_an_Asim","surah_number":1,"ayah_number":2,
+        "segment":{"start_seconds":1.2,"end_seconds":1.8,"unit":"seconds"},
+        "expected":{"text":"expected text","phoneme_sequence":["p1"]},
+        "observed":{"text":"observed text","phoneme_sequence":["p2"]},
+        "error_type":"substitution",
+        "reviewers":[
+            {"reviewer_id":"teacher_01","role":"qualified_hafs_teacher","outcome":"agree"},
+            {"reviewer_id":"teacher_02","role":"qualified_hafs_teacher","outcome":"agree"}],
+        "adjudication_status":"agreed"}
+
+def test_two_independent_reviews_are_required_for_gold():
+    assert is_gold_label_eligible(sample())
+    r=sample(); r["reviewers"]=r["reviewers"][:1]
+    assert not is_gold_label_eligible(r)
+
+def test_duplicate_reviewers_rejected():
+    r=sample(); r["reviewers"][1]["reviewer_id"]="teacher_01"
+    assert any("independent" in x.message for x in validate_annotation(r))
+
+def test_asim_category_alone_is_not_hafs():
+    r=sample(); r["qiraah"]="Asim_al_Kufi"
+    assert not is_gold_label_eligible(r)
+
+def test_invalid_timestamp_rejected():
+    r=sample(); r["segment"]["end_seconds"]=1.0
+    assert not is_gold_label_eligible(r)
+
+def test_disagreement_requires_adjudication():
+    r=sample(); r["reviewers"][1]["outcome"]="disagree"; r["adjudication_status"]="pending"
+    assert not is_gold_label_eligible(r)
+    r["adjudication_status"]="adjudicated"
+    r["adjudication"]={"reviewer_id":"senior_01","rationale":"Reviewed disputed segment."}
+    assert is_gold_label_eligible(r)
+
+def test_uncertain_labels_never_become_gold():
+    for label in ("uncertain","not_assessable"):
+        r=sample(); r["error_type"]=label; r["adjudication_status"]="pending"
+        assert not is_gold_label_eligible(r)
+
+def test_boolean_is_not_valid_ayah_number():
+    r=sample(); r["ayah_number"]=True
+    assert not is_gold_label_eligible(r)
+
+def test_validation_does_not_mutate_record():
+    r=sample(); before=deepcopy(r); validate_annotation(r)
+    assert r==before
