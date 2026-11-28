@@ -58,6 +58,22 @@ This cannot be answered with synthetic tones. It requires consented, licensed, h
 - Measure compute time and memory for realistic recitation lengths.
 - Define a phonetic test matrix with a qualified teacher before implementing letter-specific claims.
 
+## Temporal derivatives and cepstral normalization
+
+A speech-signal-processing tutorial from Columbia describes delta coefficients as local temporal slopes, typically estimated over a 50–100 ms window, and describes cepstral mean normalization as a way to reduce slowly varying channel effects. Standard speech feature pipelines often append delta and delta-delta features to static MFCCs. These are established feature-engineering options, not evidence that they improve a specific Quranic pronunciation task.
+
+References:
+- Daniel P. W. Ellis, *An Introduction to Signal Processing for Speech*: https://www.ee.columbia.edu/~dpwe/pubs/Ellis10-introspeech.pdf
+- MathWorks MFCC documentation: https://www.mathworks.com/help/audio/ref/mfcc.html
+- Torchaudio MFCC documentation: https://docs.pytorch.org/audio/stable/generated/torchaudio.transforms.MFCC.html
+
+Implementation added in this branch:
+- Regression-window delta coefficients and optional delta-delta coefficients.
+- Optional per-utterance cepstral mean/variance normalization (CMVN).
+- A frame-count guard to bound feature extraction allocations.
+
+CMVN is deliberately opt-in. Removing per-recording mean/variance can suppress channel and speaker differences, but may also remove absolute spectral evidence that matters for a target contrast. Delta features can capture transitions, but can amplify noise and segmentation artifacts. Both must be compared as ablations on expert-labelled, speaker-independent Hafs recordings before choosing defaults.
+
 ## Arabic phonetic evidence — useful, but not directly transferable
 
 Arabic phonetics research shows that some consonant contrasts are cued by several acoustic properties, not one universal frequency threshold. For example, studies of plain versus emphatic coronal consonants discuss combinations of voice-onset time, spectral properties of stop bursts, and changes in adjacent-vowel formants (including F1/F2). These findings support investigating richer, time-local acoustic features rather than treating a whole-word MFCC distance as a letter detector.
