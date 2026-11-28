@@ -25,12 +25,17 @@ def pre_emphasis(samples: np.ndarray, coefficient: float = 0.97) -> np.ndarray:
     The coefficient is configurable because its usefulness must be validated
     on the eventual Hafs recording set.
     """
-    signal = np.asarray(samples, dtype=np.float64)
+    raw_signal = np.asarray(samples)
+    if np.iscomplexobj(raw_signal):
+        raise ValueError("Complex-valued audio is not supported.")
+    signal = np.asarray(raw_signal, dtype=np.float64)
     if signal.ndim != 1 or signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
     if not np.all(np.isfinite(signal)):
         raise ValueError("Signal contains non-finite values.")
-    if not 0.0 <= coefficient < 1.0:
+    if (isinstance(coefficient, (bool, np.bool_))
+            or not isinstance(coefficient, (int, float, np.number))
+            or not np.isfinite(coefficient) or not 0.0 <= coefficient < 1.0):
         raise ValueError("Pre-emphasis coefficient must be in [0, 1).")
 
     emphasized = np.empty_like(signal)
