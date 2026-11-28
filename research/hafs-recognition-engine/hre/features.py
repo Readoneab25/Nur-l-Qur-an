@@ -22,8 +22,13 @@ def frame_signal(
     *,
     frame_ms: float = 25.0,
     hop_ms: float = 10.0,
+    max_frames: int = 10_000,
 ) -> np.ndarray:
-    """Return overlapping, zero-padded frames as (frame_count, frame_length)."""
+    """Return overlapping, zero-padded frames as (frame_count, frame_length).
+
+    max_frames bounds the indexing allocation for untrusted or accidentally
+    oversized inputs. Increase it deliberately for long-form offline research.
+    """
     signal = np.asarray(samples, dtype=np.float64)
     if signal.ndim != 1 or signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
@@ -31,6 +36,8 @@ def frame_signal(
         raise ValueError("Signal contains non-finite values.")
     if sample_rate <= 0 or frame_ms <= 0 or hop_ms <= 0:
         raise ValueError("Sample rate and frame durations must be positive.")
+    if not isinstance(max_frames, (int, np.integer)) or max_frames <= 0:
+        raise ValueError("max_frames must be a positive integer.")
 
     frame_length = max(1, int(round(sample_rate * frame_ms / 1000.0)))
     hop_length = max(1, int(round(sample_rate * hop_ms / 1000.0)))
@@ -38,6 +45,10 @@ def frame_signal(
         signal = np.pad(signal, (0, frame_length - signal.size))
 
     frame_count = 1 + int(np.ceil((signal.size - frame_length) / hop_length))
+    if frame_count > max_frames:
+        raise ValueError(
+            f"Audio requires {frame_count:,} frames; limit is {max_frames:,}."
+        )
     padded_length = (frame_count - 1) * hop_length + frame_length
     if padded_length > signal.size:
         signal = np.pad(signal, (0, padded_length - signal.size))
