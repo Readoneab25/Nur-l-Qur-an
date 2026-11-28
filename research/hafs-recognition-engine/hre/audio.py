@@ -66,6 +66,7 @@ def load_wav(
         raise FileNotFoundError(file_path)
     if (isinstance(max_duration_seconds, (bool, np.bool_))
             or not isinstance(max_duration_seconds, (int, float, np.number))
+            or not np.isreal(max_duration_seconds)
             or not np.isfinite(max_duration_seconds) or max_duration_seconds <= 0):
         raise ValueError("max_duration_seconds must be finite and positive.")
     if (not isinstance(max_file_bytes, (int, np.integer))
