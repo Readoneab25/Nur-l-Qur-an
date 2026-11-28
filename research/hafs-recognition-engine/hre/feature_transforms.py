@@ -10,7 +10,10 @@ import numpy as np
 
 
 def _feature_matrix(features: np.ndarray) -> np.ndarray:
-    values = np.asarray(features, dtype=np.float64)
+    raw_values = np.asarray(features)
+    if np.iscomplexobj(raw_values):
+        raise ValueError("Complex-valued features are not supported.")
+    values = np.asarray(raw_values, dtype=np.float64)
     if values.ndim != 2 or values.shape[0] == 0 or values.shape[1] == 0:
         raise ValueError("Features must be a non-empty 2D matrix.")
     if not np.all(np.isfinite(values)):
