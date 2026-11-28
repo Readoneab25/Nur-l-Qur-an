@@ -68,3 +68,11 @@ def test_load_wav_rejects_invalid_sample_rate_bounds(tmp_path):
     wavfile.write(path, 16000, np.ones(160, dtype=np.int16) * 100)
     with pytest.raises(ValueError, match="sample-rate limits"):
         load_wav(path, min_sample_rate=48000, max_sample_rate=8000)
+
+def test_load_wav_rejects_boolean_configuration(tmp_path):
+    path = tmp_path / "valid.wav"
+    wavfile.write(path, 16000, np.ones(160, dtype=np.int16) * 100)
+    with pytest.raises(ValueError, match="max_duration_seconds"):
+        load_wav(path, max_duration_seconds=True)
+    with pytest.raises(ValueError, match="sample-rate limits"):
+        load_wav(path, min_sample_rate=True)
