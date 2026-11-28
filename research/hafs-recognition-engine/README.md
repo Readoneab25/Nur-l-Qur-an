@@ -1,48 +1,58 @@
 # Hafs Recognition Engine — Acoustic Research Prototype
 
-This directory is an isolated research workspace. It does not connect to or modify `hifz-teacher/`.
+This is an isolated research workspace. It does not connect to or modify `hifz-teacher/`.
 
-## Scope and limitations
+## Scope
 
-The prototype provides deterministic audio-analysis utilities: WAV loading, preprocessing, MFCC-style and spectral features, constrained DTW and transparent evaluation metrics. It does not recognize Arabic words, identify a specific letter, diagnose pronunciation or judge Tajweed. A similarity score is not a correctness verdict.
+The prototype contains deterministic audio-analysis utilities: WAV loading, preprocessing, MFCC-style and spectral features, constrained DTW, recording-quality checks and transparent evaluation metrics. It does not recognize Arabic words, identify a letter, diagnose pronunciation or judge Tajweed. A similarity score is not a correctness verdict.
 
 No neural network, pretrained model, generative AI or external recognition API is used.
 
-## PC-independent development
+## Dataset and rights strategy
 
-GitHub Actions runs the automated test suite on GitHub-hosted runners. The project owner does not need to install Python or run a PC locally.
+Read:
+- `data/DATASET-SOURCING-DECISION.md` — source comparison and selection.
+- `data/AQQD-IMPLEMENTATION.md` — AQQD as a correct-recitation diversity candidate only.
+- `data/QAB-IMPLEMENTATION.md` — QAB as a word-alignment reference; its audio is not covered by the annotation licence.
+- `data/TEACHER-ANNOTATION-PROTOCOL.md` — independent qualified teacher review, consent and held-out evaluation.
+- `data/NABR-PARTNERSHIP-REQUEST-DRAFT.md` — draft request only; not sent.
 
-## Current modules
+Nabr is the best publicly documented fit for expert-reviewed Hafs learner-error labels, but its corpus is not openly licensed. A separate written agreement is required before any data access or use. AQQD is not a learner-error corpus. QAB is not phoneme-error labelled. Iqra'Eval public data has licensing/qualification limitations documented in the sourcing decision.
 
-- `hre/audio.py`: safe WAV loading and PCM normalization.
-- `hre/features.py`: bounded framing, mel filterbank and MFCC-style feature extraction.
-- `hre/feature_transforms.py`: optional delta/delta-delta features and opt-in CMVN.
-- `hre/dtw.py`: constrained DTW with input validation and compute budget.
-- `hre/preprocess.py`: DC-offset removal and configurable pre-emphasis.
-- `hre/spectral.py`: frame-level spectral descriptors.
-- `hre/quality.py`: clipping, RMS, DC-offset and low-energy measurements.
-- `hre/analysis.py`: research-only comparison result; no pronunciation verdict.
-- `hre/evaluation.py`: false-correction, missed-error, precision/recall and abstention metrics.
-- `hre/aqqd.py`: metadata-only AQQD filename inventory and fail-closed reference approval gate.
-- `hre/annotation.py`: structural validator for independent human reviews and gold-label eligibility; it does not judge correctness or credentials.
-- `data/AQQD-IMPLEMENTATION.md`: dataset selection, caveats and controlled-use gates.
-- `data/TEACHER-ANNOTATION-PROTOCOL.md`: reviewer workflow, consent, adjudication and held-out evaluation rules.
-- `data/`: metadata schemas and documentation only; no audio is committed.
-- `tests/`: deterministic software tests.
+No third-party audio has been downloaded, committed or processed. No gated dataset conditions have been accepted.
+
+## Data safeguards
+
+- `hre/aqqd.py`: metadata-only AQQD inventory; never infers Hafs from broad 'Asim category.
+- `hre/qab.py`: validates word-level timing and segmentation; keeps annotation reuse and audio rights separate.
+- `hre/annotation.py`: validates teacher-reviewed annotation structure; requires two independent qualified Hafs teachers, qualification evidence references and independent adjudication.
+- `hre/provenance.py`: fail-closed per-asset rights, consent, purpose and narration checks; requires guardian consent for minors.
+- `data/provenance.schema.json` and `data/annotation.schema.json`: machine-readable schemas.
+- `data/*.example.json`: fictional examples only; never place real audio, personal identifiers, consent forms or qualification documents in Git.
+
+The validators do not prove that a licence, consent or teacher qualification is genuine. Restricted evidence must be checked by an authorised human and stored outside the repository.
 
 ## Tests
 
-The latest hosted CI run passed on commit `2afcf1262b7bc9b43fc43364f8ca79495f323cd8` (run 56). Synthetic-signal and fictional annotation tests validate code behaviour, not Arabic pronunciation accuracy.
+GitHub Actions runs the test suite on hosted runners, so local PC access is not required. Synthetic-signal and fictional annotation tests validate software behaviour only; they do not establish pronunciation accuracy.
 
-## Dataset decision
+## Modules
 
-AQQD is the selected first candidate for correct-recitation acoustic-diversity research. It reports 24,183 WAV recordings from 309 reciters across 70 Surahs, under a stated CC0 1.0 dataset release. The paper reports S5 as 'Asim al-Kufi, but that broad category is not sufficient to automatically approve each file as Hafs 'an 'Asim.
+- `hre/audio.py`: WAV loading and PCM normalization.
+- `hre/features.py`: MFCC-style feature extraction.
+- `hre/feature_transforms.py`: optional delta/delta-delta and CMVN.
+- `hre/dtw.py`: constrained DTW with compute-budget guard.
+- `hre/preprocess.py`: DC offset and pre-emphasis.
+- `hre/spectral.py`: frame-level spectral descriptors.
+- `hre/quality.py`: recording-quality measurements.
+- `hre/analysis.py`: comparison output without pronunciation verdict.
+- `hre/evaluation.py`: false-correction, missed-error and abstention metrics.
+- `hre/aqqd.py`: AQQD metadata inventory.
+- `hre/qab.py`: QAB word timing/segment metadata validation.
+- `hre/annotation.py`: human annotation structure and gold-label gate.
+- `hre/provenance.py`: rights, consent and per-asset provenance gate.
 
-The paper states that this release has no separate transcripts, phonetic alignments or precomputed features. Its manual review of reciter identity, Qira'at attribution, pronunciation clarity, segmentation and authenticity is valuable, but is not a teacher-labelled learner-error dataset. No audio has been downloaded or committed.
-
-Read `data/AQQD-IMPLEMENTATION.md` before any data access.
-
-## Run locally (optional for contributors)
+## PC-independent test command (optional for contributors)
 
 ```bash
 python -m pip install -r requirements.txt
@@ -51,4 +61,4 @@ python -m pytest -q
 
 ## Release rule
 
-Do not merge into `main` or integrate with live Hifz Teacher until authentic recordings, provenance/rights, teacher-reviewed labels and speaker-independent evaluation support the intended accuracy claims, and the owner explicitly approves integration.
+Do not merge into `main` or integrate with live Hifz Teacher until lawful recordings, provenance, consent, teacher-reviewed learner-error labels and speaker-independent evaluation support the intended accuracy claims, and the owner explicitly approves integration.
