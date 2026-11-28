@@ -34,3 +34,9 @@ def test_quality_rejects_nonfinite_threshold():
     with pytest.raises(ValueError, match="finite"):
         inspect_audio_quality(np.ones(400), 16000,
                               low_energy_threshold=float("nan"))
+
+def test_quality_rejects_complex_and_non_numeric_thresholds():
+    with pytest.raises(ValueError, match="Clipping threshold"):
+        inspect_audio_quality(np.ones(400), 16000, clipping_threshold=0.9 + 0.1j)
+    with pytest.raises(ValueError, match="Low-energy threshold"):
+        inspect_audio_quality(np.ones(400), 16000, low_energy_threshold="0.01")
