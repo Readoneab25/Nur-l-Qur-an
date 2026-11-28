@@ -32,10 +32,11 @@ def frame_signal(
     raw_signal = np.asarray(samples)
     if np.iscomplexobj(raw_signal):
         raise ValueError("Complex-valued audio is not supported.")
-    signal = np.asarray(raw_signal, dtype=np.float64)
-    if signal.ndim != 1 or signal.size == 0:
+    if raw_signal.ndim != 1 or raw_signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
-    if not np.all(np.isfinite(signal)):
+    if not np.issubdtype(raw_signal.dtype, np.number):
+        raise ValueError("Audio samples must use a numeric dtype.")
+    if not np.all(np.isfinite(raw_signal)):
         raise ValueError("Signal contains non-finite values.")
     if (not isinstance(sample_rate, (int, np.integer))
             or isinstance(sample_rate, (bool, np.bool_)) or sample_rate <= 0):
@@ -52,14 +53,17 @@ def frame_signal(
 
     frame_length = max(1, int(round(sample_rate * frame_ms / 1000.0)))
     hop_length = max(1, int(round(sample_rate * hop_ms / 1000.0)))
-    if signal.size < frame_length:
-        signal = np.pad(signal, (0, frame_length - signal.size))
-
-    frame_count = 1 + int(np.ceil((signal.size - frame_length) / hop_length))
+    frame_count = (
+        1 if raw_signal.size < frame_length
+        else 1 + int(np.ceil((raw_signal.size - frame_length) / hop_length))
+    )
     if frame_count > max_frames:
         raise ValueError(
             f"Audio requires {frame_count:,} frames; limit is {max_frames:,}."
         )
+    signal = np.asarray(raw_signal, dtype=np.float64)
+    if signal.size < frame_length:
+        signal = np.pad(signal, (0, frame_length - signal.size))
     padded_length = (frame_count - 1) * hop_length + frame_length
     if padded_length > signal.size:
         signal = np.pad(signal, (0, padded_length - signal.size))
