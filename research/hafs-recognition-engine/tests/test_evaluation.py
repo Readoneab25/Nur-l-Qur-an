@@ -43,3 +43,9 @@ def test_evaluation_returns_none_for_undefined_rates():
 def test_evaluation_rejects_invalid_labels_and_lengths(truth, predictions):
     with pytest.raises(ValueError):
         evaluate_decisions(truth, predictions)
+
+def test_evaluation_rejects_unhashable_labels_without_crashing():
+    with pytest.raises(ValueError):
+        evaluate_decisions([{"correct": True}], ["correct"])
+    with pytest.raises(ValueError):
+        evaluate_decisions(["correct"], [{"error": True}])
