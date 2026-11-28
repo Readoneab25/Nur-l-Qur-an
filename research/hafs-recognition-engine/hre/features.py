@@ -42,6 +42,7 @@ def frame_signal(
         raise ValueError("sample_rate must be a positive integer.")
     if (isinstance(frame_ms, (bool, np.bool_)) or not isinstance(frame_ms, (int, float, np.number))
             or isinstance(hop_ms, (bool, np.bool_)) or not isinstance(hop_ms, (int, float, np.number))
+            or not np.isreal(frame_ms) or not np.isreal(hop_ms)
             or not np.isfinite(frame_ms) or not np.isfinite(hop_ms)
             or frame_ms <= 0 or hop_ms <= 0):
         raise ValueError("Frame and hop durations must be finite and positive.")
@@ -90,9 +91,13 @@ def mel_filterbank(
             or n_mels < 3):
         raise ValueError("Invalid mel filterbank configuration.")
     nyquist = sample_rate / 2.0
-    if isinstance(low_hz, (bool, np.bool_)) or not isinstance(low_hz, (int, float, np.number)):
+    if (isinstance(low_hz, (bool, np.bool_))
+            or not isinstance(low_hz, (int, float, np.number)) or not np.isreal(low_hz)):
         raise ValueError("low_hz must be a finite number.")
-    if high_hz is not None and (isinstance(high_hz, (bool, np.bool_)) or not isinstance(high_hz, (int, float, np.number))):
+    if high_hz is not None and (
+            isinstance(high_hz, (bool, np.bool_))
+            or not isinstance(high_hz, (int, float, np.number))
+            or not np.isreal(high_hz)):
         raise ValueError("high_hz must be a finite number when supplied.")
     high = nyquist if high_hz is None else float(high_hz)
     if (not np.isfinite(low_hz) or not np.isfinite(high)
