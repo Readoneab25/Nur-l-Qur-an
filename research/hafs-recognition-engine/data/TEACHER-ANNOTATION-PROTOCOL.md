@@ -4,12 +4,12 @@
 Build a small gold-standard learner pronunciation set. This is separate from AQQD's correct-recitation diversity corpus. A recording is not gold-labelled merely because one annotator marked it.
 
 ## Annotation unit
-Use the smallest audible segment that can be judged reliably. Record timestamps in seconds and exact Surah/Ayah. Record expected text, observed audible realisation, error class (correct, substitution, omission, addition, distortion, duration, nasalization, uncertain or not assessable), confidence, rationale and reviewer pseudonym. Do not guess inaudible sounds or force phonetic transcription outside the reviewer's competence.
+Use the smallest audible segment that can be judged reliably. Record timestamps in seconds and exact Surah/Ayah. Record the linked pseudonymous asset ID, expected text, observed audible realisation, error class (correct, substitution, omission, addition, distortion, duration, nasalization, uncertain or not assessable), confidence, rationale and reviewer pseudonym. Do not guess inaudible sounds or force phonetic transcription outside the reviewer's competence.
 
 A qualified Hafs teacher judges recitation. An Arabic phonetician may assist with detailed acoustic/phonetic description; these roles complement rather than replace each other.
 
 ## Independent review
-1. Two qualified Hafs teachers independently annotate each candidate without seeing the other's decision.
+1. Two qualified Hafs teachers independently annotate each candidate without seeing the other's decision. Verify each reviewer's qualification and store a restricted evidence reference; do not publish names, certificates or contact details in the Git repository.
 2. Each records agree, disagree or needs_adjudication.
 3. Any disagreement remains outside the gold set until a third senior qualified reviewer adjudicates with a written rationale.
 4. Preserve original decisions; never overwrite disagreement history.
