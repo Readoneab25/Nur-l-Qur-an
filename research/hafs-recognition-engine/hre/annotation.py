@@ -26,6 +26,15 @@ class AnnotationIssue:
 def _nonempty(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
 
+
+def _finite_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
+
 def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
     """Validate structure only; never determines Quranic or phonetic correctness."""
     if not isinstance(record, Mapping):
@@ -52,7 +61,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
         issues.append(AnnotationIssue("segment", "must be an object"))
     else:
         start, end = segment.get("start_seconds"), segment.get("end_seconds")
-        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not isfinite(x) for x in (start, end)):
+        if not _finite_number(start) or not _finite_number(end):
             issues.append(AnnotationIssue("segment", "timestamps must be finite numbers"))
         elif start < 0 or end <= start:
             issues.append(AnnotationIssue("segment", "requires 0 <= start_seconds < end_seconds"))
@@ -87,9 +96,9 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 issues.append(AnnotationIssue(path + ".reviewer_id", "reviewers must be independent"))
             else:
                 seen.add(rid)
-            if role not in REVIEWER_ROLES:
+            if not isinstance(role, str) or role not in REVIEWER_ROLES:
                 issues.append(AnnotationIssue(path + ".role", "unrecognised reviewer role"))
-            if outcome not in REVIEW_OUTCOMES:
+            if not isinstance(outcome, str) or outcome not in REVIEW_OUTCOMES:
                 issues.append(AnnotationIssue(path + ".outcome", "invalid review outcome"))
     status = record["adjudication_status"]
     if not isinstance(status, str) or status not in {"pending", "agreed", "adjudicated"}:
@@ -119,7 +128,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 issues.append(AnnotationIssue("adjudication.role", "adjudicator must be a qualified Hafs teacher"))
             if isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
                 issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
-    if record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
+    if isinstance(record["error_type"], str) and record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
         issues.append(AnnotationIssue("adjudication_status", "uncertain labels cannot be promoted as agreed error labels"))
     return issues
 
