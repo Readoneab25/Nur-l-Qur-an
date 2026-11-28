@@ -29,6 +29,7 @@ def dtw_distance(
     comparison: np.ndarray,
     *,
     window: int = 50,
+    max_cells: int = 5_000_000,
 ) -> DTWResult:
     """Compute Euclidean-cost DTW using rolling rows and recover path length.
 
@@ -45,10 +46,20 @@ def dtw_distance(
     minimum_window = abs(n - m)
     if not isinstance(window, (int, np.integer)) or window < 0:
         raise ValueError("DTW window must be a non-negative integer.")
+    if not isinstance(max_cells, (int, np.integer)) or max_cells <= 0:
+        raise ValueError("max_cells must be a positive integer.")
     # A path must be able to reach the end even when sequence lengths differ.
     # The extra 50 frames (500 ms at the default 10 ms hop) bound work for
     # similar-length recordings while still permitting modest timing variation.
     radius = max(minimum_window, int(window))
+    estimated_cells = sum(
+        max(0, min(m, i + radius) - max(1, i - radius) + 1)
+        for i in range(1, n + 1)
+    )
+    if estimated_cells > max_cells:
+        raise ValueError(
+            f"DTW band requires {estimated_cells:,} cells; limit is {max_cells:,}."
+        )
 
     previous_cost = np.full(m + 1, np.inf, dtype=np.float64)
     previous_length = np.zeros(m + 1, dtype=np.int32)
