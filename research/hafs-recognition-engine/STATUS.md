@@ -17,7 +17,7 @@ The isolated research foundation contains:
 - QAB word-timing/segmentation validator; annotation CC BY 4.0 attribution is separated from audio rights.
 - Teacher annotation validator requiring two independent qualified Hafs teachers, evidence references, explicit narration, asset traceability and independent qualified adjudication.
 - Private-asset provenance validator for rights, consent, use-purpose, verified Hafs and guardian consent for minors.
-- Combined intake gate preventing a reviewed label from being used with a mismatched, unlicensed or unconsented audio asset.
+- Combined intake gate preventing a reviewed label from being used with a mismatched, unlicensed or unconsented audio asset; bounded SHA-256 checks verify the private audio bytes.
 - JSON schemas and fictional examples for provenance and teacher annotations.
 - Dataset-source decision and Nabr partnership request draft.
 - GitHub Actions tests on hosted runners.
