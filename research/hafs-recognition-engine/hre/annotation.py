@@ -40,12 +40,12 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
     if not isinstance(record, Mapping):
         return [AnnotationIssue("$", "record must be an object")]
     issues = []
-    required = {"annotation_id", "sample_id", "speaker_id", "qiraah", "surah_number", "ayah_number", "segment", "expected", "observed", "error_type", "reviewers", "adjudication_status"}
+    required = {"annotation_id", "sample_id", "asset_id", "speaker_id", "qiraah", "surah_number", "ayah_number", "segment", "expected", "observed", "error_type", "reviewers", "adjudication_status"}
     for key in sorted(required - set(record)):
         issues.append(AnnotationIssue(key, "required field is missing"))
     if issues:
         return issues
-    for key in ("annotation_id", "sample_id", "speaker_id"):
+    for key in ("annotation_id", "sample_id", "asset_id", "speaker_id"):
         if not _nonempty(record[key]):
             issues.append(AnnotationIssue(key, "must be a non-empty pseudonymous identifier"))
     if not isinstance(record["qiraah"], str) or record["qiraah"] != "Hafs_an_Asim":
@@ -98,6 +98,11 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 seen.add(rid)
             if not isinstance(role, str) or role not in REVIEWER_ROLES:
                 issues.append(AnnotationIssue(path + ".role", "unrecognised reviewer role"))
+            if role in REVIEWER_ROLES and (
+                reviewer.get("qualification_verified") is not True
+                or not _nonempty(reviewer.get("qualification_evidence_ref"))
+            ):
+                issues.append(AnnotationIssue(path + ".qualification", "reviewer qualification must have a verified private evidence reference"))
             if not isinstance(outcome, str) or outcome not in REVIEW_OUTCOMES:
                 issues.append(AnnotationIssue(path + ".outcome", "invalid review outcome"))
     status = record["adjudication_status"]
@@ -126,6 +131,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
         else:
             if adj.get("role") != "qualified_hafs_teacher":
                 issues.append(AnnotationIssue("adjudication.role", "adjudicator must be a qualified Hafs teacher"))
+            if adj.get("qualification_verified") is not True or not _nonempty(adj.get("qualification_evidence_ref")):
+                issues.append(AnnotationIssue("adjudication.qualification", "adjudicator qualification must have a verified private evidence reference"))
             if isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
                 issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
     if isinstance(record["error_type"], str) and record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
