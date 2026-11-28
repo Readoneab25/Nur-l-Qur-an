@@ -14,6 +14,9 @@ The isolated research foundation is committed. The Python package now contains:
 - Frame-level spectral descriptors.
 - Basic recording-quality measurements.
 - Constrained DTW with a compute-budget guard.
+- Optional MFCC delta/delta-delta transforms and opt-in CMVN.
+- Feature frame-count and WAV file-size guards to bound accidental resource use.
+- Transparent evaluation metrics for reviewed labels, including false corrections, missed errors and abstentions.
 - A high-level comparison function that explicitly refuses to produce a pronunciation verdict.
 - A privacy-conscious audio annotation manifest schema.
 - GitHub Actions tests that run on hosted runners.
@@ -22,7 +25,7 @@ A candidate CC0 Quran recitation dataset (AQQD) has been researched and document
 
 ## Test state
 
-The GitHub Actions workflow has completed successfully for the code and tests at the time of the latest successful run. Every subsequent code change must be checked against the latest run before this status is considered current.
+The GitHub Actions workflow has completed successfully for the code and tests at the time of the latest successful run. Every subsequent code change must be checked against the latest run before this status is considered current. The feature-transform and input-hardening changes have passed hosted CI individually; the newest evaluation-metrics change is still running.
 
 The suite uses synthetic signals and schema fixtures. It checks software behaviour, not recitation correctness.
 
