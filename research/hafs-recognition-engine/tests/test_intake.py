@@ -1,4 +1,6 @@
-from hre.intake import annotation_asset_eligible
+import hashlib
+
+from hre.intake import annotation_asset_eligible, annotation_audio_asset_eligible
 
 
 def asset():
@@ -64,3 +66,17 @@ def test_combined_gate_rejects_non_gold_annotation():
 
 def test_combined_gate_rejects_purpose_not_explicitly_allowed():
     assert not annotation_asset_eligible(annotation(), asset(), purpose="commercial_product")
+
+def test_end_to_end_gate_checks_actual_audio_digest(tmp_path):
+    path = tmp_path / "audio.wav"
+    payload = b"fictional audio payload"
+    path.write_bytes(payload)
+    a = asset()
+    a["audio_sha256"] = hashlib.sha256(payload).hexdigest()
+    assert annotation_audio_asset_eligible(
+        annotation(), a, str(path), purpose="engine_validation"
+    )
+    path.write_bytes(b"tampered payload")
+    assert not annotation_audio_asset_eligible(
+        annotation(), a, str(path), purpose="engine_validation"
+    )
