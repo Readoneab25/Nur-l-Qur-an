@@ -27,7 +27,8 @@ No third-party audio has been downloaded, committed or processed. No gated datas
 - `hre/qab.py`: validates word-level timing and segmentation; keeps annotation reuse and audio rights separate.
 - `hre/annotation.py`: validates teacher-reviewed annotation structure; requires two independent qualified Hafs teachers, qualification evidence references and independent adjudication.
 - `hre/provenance.py`: fail-closed per-asset rights, consent, purpose and narration checks; requires guardian consent for minors.
-- `hre/intake.py`: combined gate that requires a gold annotation and its matching permissioned audio asset before use.
+- `hre/intake.py`: combined gate that requires a gold annotation, matching permissioned asset and verified private audio bytes before use.
+- `hre/provenance.py`: bounded SHA-256 verification detects unexpected audio-file changes.
 - `data/provenance.schema.json` and `data/annotation.schema.json`: machine-readable schemas.
 - `data/*.example.json`: fictional examples only; never place real audio, personal identifiers, consent forms or qualification documents in Git.
 
