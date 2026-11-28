@@ -31,7 +31,9 @@ def cepstral_mean_variance_normalize(
     also suppress absolute cues relevant to a pronunciation contrast.
     """
     values = _feature_matrix(features)
-    if not np.isfinite(variance_floor) or variance_floor <= 0:
+    if (isinstance(variance_floor, (bool, np.bool_))
+            or not isinstance(variance_floor, (int, float, np.number))
+            or not np.isfinite(variance_floor) or variance_floor <= 0):
         raise ValueError("variance_floor must be a finite positive number.")
     means = np.mean(values, axis=0, keepdims=True)
     centered = values - means
@@ -49,7 +51,8 @@ def delta_features(features: np.ndarray, *, window: int = 2) -> np.ndarray:
     introducing artificial zero-valued frames at the start and end.
     """
     values = _feature_matrix(features)
-    if not isinstance(window, (int, np.integer)) or window < 1:
+    if (not isinstance(window, (int, np.integer))
+            or isinstance(window, (bool, np.bool_)) or window < 1):
         raise ValueError("window must be a positive integer.")
     padded = np.pad(values, ((window, window), (0, 0)), mode="edge")
     denominator = 2.0 * sum(offset * offset for offset in range(1, window + 1))
