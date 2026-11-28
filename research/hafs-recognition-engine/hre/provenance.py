@@ -61,16 +61,17 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
     if not isinstance(rights, Mapping):
         issues.append(ProvenanceIssue("rights", "must be an object"))
     else:
-        if set(rights) - {"status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"}:
+        if set(rights) - {"status", "license_or_permission", "rights_holder_id", "evidence_ref", "allowed_uses"}:
             issues.append(ProvenanceIssue("rights", "contains unexpected fields"))
-        for key in ("status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"):
+        for key in ("status", "license_or_permission", "rights_holder_id", "evidence_ref", "allowed_uses"):
             if key not in rights:
                 issues.append(ProvenanceIssue("rights." + key, "required field is missing"))
         if not isinstance(rights.get("status"), str) or rights.get("status") not in {"verified", "pending", "denied"}:
             issues.append(ProvenanceIssue("rights.status", "invalid rights status"))
-        for key in ("license_or_permission", "rights_holder"):
-            if not isinstance(rights.get(key), str) or not rights[key].strip():
-                issues.append(ProvenanceIssue("rights." + key, "must be a non-empty string"))
+        if not isinstance(rights.get("license_or_permission"), str) or not rights["license_or_permission"].strip():
+            issues.append(ProvenanceIssue("rights.license_or_permission", "must be a non-empty string"))
+        if not isinstance(rights.get("rights_holder_id"), str) or not OPAQUE_ID_RE.fullmatch(rights["rights_holder_id"]):
+            issues.append(ProvenanceIssue("rights.rights_holder_id", "must be a pseudonymous rights-holder ID"))
         if not isinstance(rights.get("evidence_ref"), str) or not PRIVATE_REF_RE.fullmatch(rights["evidence_ref"]):
             issues.append(ProvenanceIssue("rights.evidence_ref", "must be an opaque private evidence reference"))
         allowed = rights.get("allowed_uses")
