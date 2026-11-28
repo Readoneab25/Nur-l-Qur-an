@@ -35,7 +35,7 @@ def test_disagreement_requires_adjudication():
     r=sample(); r["reviewers"][1]["outcome"]="disagree"; r["adjudication_status"]="pending"
     assert not is_gold_label_eligible(r)
     r["adjudication_status"]="adjudicated"
-    r["adjudication"]={"reviewer_id":"senior_01","rationale":"Reviewed disputed segment."}
+    r["adjudication"]={"reviewer_id":"senior_01","role":"qualified_hafs_teacher","rationale":"Reviewed disputed segment."}
     assert is_gold_label_eligible(r)
 
 def test_uncertain_labels_never_become_gold():
@@ -61,5 +61,20 @@ def test_adjudicator_must_be_independent():
     r=sample()
     r["reviewers"][1]["outcome"]="disagree"
     r["adjudication_status"]="adjudicated"
-    r["adjudication"]={"reviewer_id":"teacher_01","rationale":"Reviewed disagreement."}
+    r["adjudication"]={"reviewer_id":"teacher_01","role":"qualified_hafs_teacher","rationale":"Reviewed disagreement."}
+    assert not is_gold_label_eligible(r)
+
+def test_phonetician_cannot_replace_two_hafs_teachers():
+    r=sample()
+    r["reviewers"][1]["role"]="arabic_phonetician"
+    assert not is_gold_label_eligible(r)
+
+def test_adjudication_requires_a_real_disagreement():
+    r=sample()
+    r["adjudication_status"]="adjudicated"
+    r["adjudication"]={"reviewer_id":"senior_01","role":"qualified_hafs_teacher","rationale":"Reviewed."}
+    assert not is_gold_label_eligible(r)
+
+def test_unhashable_error_type_is_rejected_without_crashing():
+    r=sample(); r["error_type"]={"unexpected":"object"}
     assert not is_gold_label_eligible(r)
