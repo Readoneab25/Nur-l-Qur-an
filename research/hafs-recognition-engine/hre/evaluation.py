@@ -44,9 +44,9 @@ def evaluate_decisions(
         raise ValueError("truth and predictions must have equal lengths.")
     allowed_truth = {"correct", "error", "uncertain"}
     allowed_predictions = {"correct", "error", "abstain"}
-    if any(item not in allowed_truth for item in actual):
+    if any(not isinstance(item, str) or item not in allowed_truth for item in actual):
         raise ValueError("truth labels must be correct, error, or uncertain.")
-    if any(item not in allowed_predictions for item in predicted):
+    if any(not isinstance(item, str) or item not in allowed_predictions for item in predicted):
         raise ValueError("predictions must be correct, error, or abstain.")
 
     counts = {
