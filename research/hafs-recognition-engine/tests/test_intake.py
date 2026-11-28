@@ -10,7 +10,7 @@ def asset():
         "qiraah": {"name": "Hafs_an_Asim", "verified": True, "evidence_ref": "private:riwayah-001"},
         "rights": {
             "status": "verified", "license_or_permission": "written permission",
-            "rights_holder": "rights-holder-001", "evidence_ref": "private:rights-001",
+            "rights_holder_id": "rights-holder-001", "evidence_ref": "private:rights-001",
             "allowed_uses": ["engine_validation"],
         },
         "consent": {
