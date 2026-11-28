@@ -29,6 +29,9 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
     if not isinstance(record, Mapping):
         return [ProvenanceIssue("$", "record must be an object")]
     issues: list[ProvenanceIssue] = []
+    allowed_top = {"asset_id", "speaker_id", "source_id", "audio_sha256", "qiraah", "rights", "consent"}
+    for extra in sorted(set(record) - allowed_top):
+        issues.append(ProvenanceIssue(str(extra), "unexpected field; do not store names, contact details, local paths or raw audio metadata here"))
     for key in ("asset_id", "speaker_id", "source_id", "audio_sha256", "qiraah", "rights", "consent"):
         if key not in record:
             issues.append(ProvenanceIssue(key, "required field is missing"))
@@ -45,6 +48,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
     if not isinstance(qiraah, Mapping):
         issues.append(ProvenanceIssue("qiraah", "must be an object"))
     else:
+        if set(qiraah) - {"name", "verified", "evidence_ref"}:
+            issues.append(ProvenanceIssue("qiraah", "contains unexpected fields"))
         if qiraah.get("name") != "Hafs_an_Asim" or qiraah.get("verified") is not True:
             issues.append(ProvenanceIssue("qiraah", "Hafs_an_Asim must be explicitly human-verified"))
         if not isinstance(qiraah.get("evidence_ref"), str) or not qiraah["evidence_ref"].strip():
@@ -54,6 +59,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
     if not isinstance(rights, Mapping):
         issues.append(ProvenanceIssue("rights", "must be an object"))
     else:
+        if set(rights) - {"status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"}:
+            issues.append(ProvenanceIssue("rights", "contains unexpected fields"))
         for key in ("status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"):
             if key not in rights:
                 issues.append(ProvenanceIssue("rights." + key, "required field is missing"))
@@ -70,6 +77,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
     if not isinstance(consent, Mapping):
         issues.append(ProvenanceIssue("consent", "must be an object"))
     else:
+        if set(consent) - {"status", "participant_age_category", "guardian_consent_verified", "evidence_ref", "allowed_uses"}:
+            issues.append(ProvenanceIssue("consent", "contains unexpected fields"))
         for key in ("status", "participant_age_category", "evidence_ref", "allowed_uses"):
             if key not in consent:
                 issues.append(ProvenanceIssue("consent." + key, "required field is missing"))
