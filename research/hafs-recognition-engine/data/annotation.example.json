@@ -11,8 +11,8 @@
   "observed": {"text": "fictional observed phonetic sequence", "phoneme_sequence": ["p1", "p3"]},
   "error_type": "substitution",
   "reviewers": [
-    {"reviewer_id": "fixture_teacher_01", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "PRIVATE_FIXTURE_REF_01", "outcome": "agree"},
-    {"reviewer_id": "fixture_teacher_02", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "PRIVATE_FIXTURE_REF_02", "outcome": "agree"}
+    {"reviewer_id": "fixture_teacher_01", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "private:fixture_qualification_01", "outcome": "agree"},
+    {"reviewer_id": "fixture_teacher_02", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "private:fixture_qualification_02", "outcome": "agree"}
   ],
   "adjudication_status": "agreed"
 }
