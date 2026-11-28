@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/hre/provenance.schema.json",
+  "title": "HRE private audio asset provenance record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["asset_id", "speaker_id", "source_id", "audio_sha256", "qiraah", "rights", "consent"],
+  "properties": {
+    "asset_id": {"type": "string", "minLength": 1},
+    "speaker_id": {"type": "string", "minLength": 1, "description": "Pseudonymous ID only."},
+    "source_id": {"type": "string", "minLength": 1},
+    "audio_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "qiraah": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "verified", "evidence_ref"],
+      "properties": {
+        "name": {"const": "Hafs_an_Asim"},
+        "verified": {"const": true},
+        "evidence_ref": {"type": "string", "minLength": 1}
+      }
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"],
+      "properties": {
+        "status": {"enum": ["verified", "pending", "denied"]},
+        "license_or_permission": {"type": "string", "minLength": 1},
+        "rights_holder": {"type": "string", "minLength": 1},
+        "evidence_ref": {"type": "string", "minLength": 1},
+        "allowed_uses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["internal_research", "engine_validation", "product_development", "commercial_product", "redistribution"]}
+        }
+      }
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "participant_age_category", "evidence_ref", "allowed_uses"],
+      "properties": {
+        "status": {"enum": ["verified", "pending", "withdrawn"]},
+        "participant_age_category": {"enum": ["adult", "minor", "unknown"]},
+        "guardian_consent_verified": {"type": "boolean"},
+        "evidence_ref": {"type": "string", "minLength": 1},
+        "allowed_uses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["internal_research", "engine_validation", "product_development", "commercial_product", "redistribution"]}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"participant_age_category": {"const": "minor"}}, "required": ["participant_age_category"]},
+          "then": {"properties": {"guardian_consent_verified": {"const": true}}, "required": ["guardian_consent_verified"]}
+        }
+      ]
+    }
+  }
+}
