@@ -6,6 +6,17 @@ from typing import Any, Mapping
 ERROR_TYPES = {"correct", "substitution", "omission", "addition", "distortion", "duration", "nasalization", "uncertain", "not_assessable"}
 REVIEW_OUTCOMES = {"agree", "disagree", "needs_adjudication"}
 REVIEWER_ROLES = {"qualified_hafs_teacher", "arabic_phonetician"}
+# Standard Kufan verse counts used for this project's Hafs reference text.
+# Keep this tied to the exact approved Quran text edition in production.
+SURAH_AYAH_COUNTS = (
+    7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99,
+    128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60,
+    34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35,
+    38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11,
+    11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40,
+    46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8,
+    8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
+)
 
 @dataclass(frozen=True)
 class AnnotationIssue:
@@ -34,8 +45,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 114:
         issues.append(AnnotationIssue("surah_number", "must be an integer between 1 and 114"))
     value = record["ayah_number"]
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        issues.append(AnnotationIssue("ayah_number", "must be a positive integer; validate the Surah-specific maximum against an authoritative Quran text source"))
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= (SURAH_AYAH_COUNTS[record["surah_number"] - 1] if isinstance(record["surah_number"], int) and not isinstance(record["surah_number"], bool) and 1 <= record["surah_number"] <= 114 else 0):
+        issues.append(AnnotationIssue("ayah_number", "must be within the verse count for the selected Surah in the configured Kufan reference"))
     segment = record["segment"]
     if not isinstance(segment, Mapping):
         issues.append(AnnotationIssue("segment", "must be an object"))
