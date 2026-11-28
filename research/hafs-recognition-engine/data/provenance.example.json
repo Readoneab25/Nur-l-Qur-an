@@ -6,19 +6,19 @@
   "qiraah": {
     "name": "Hafs_an_Asim",
     "verified": true,
-    "evidence_ref": "PRIVATE_EVIDENCE_REFERENCE_NOT_A_REAL_RECORD"
+    "evidence_ref": "private:fixture_evidence_001"
   },
   "rights": {
     "status": "pending",
     "license_or_permission": "UNVERIFIED_FIXTURE_ONLY",
     "rights_holder": "UNVERIFIED_FIXTURE_ONLY",
-    "evidence_ref": "PRIVATE_EVIDENCE_REFERENCE_NOT_A_REAL_RECORD",
+    "evidence_ref": "private:fixture_evidence_001",
     "allowed_uses": []
   },
   "consent": {
     "status": "pending",
     "participant_age_category": "unknown",
-    "evidence_ref": "PRIVATE_EVIDENCE_REFERENCE_NOT_A_REAL_RECORD",
+    "evidence_ref": "private:fixture_evidence_001",
     "allowed_uses": []
   }
 }
