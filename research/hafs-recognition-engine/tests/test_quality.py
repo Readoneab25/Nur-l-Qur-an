@@ -23,3 +23,14 @@ def test_quality_reports_dc_offset():
 def test_quality_rejects_non_finite_input():
     with pytest.raises(ValueError, match="non-finite"):
         inspect_audio_quality(np.array([0.0, np.inf]), 16000)
+
+
+def test_quality_rejects_complex_audio():
+    with pytest.raises(ValueError, match="Complex-valued"):
+        inspect_audio_quality(np.array([1 + 1j, 2 + 2j]), 16000)
+
+
+def test_quality_rejects_nonfinite_threshold():
+    with pytest.raises(ValueError, match="finite"):
+        inspect_audio_quality(np.ones(400), 16000,
+                              low_energy_threshold=float("nan"))
