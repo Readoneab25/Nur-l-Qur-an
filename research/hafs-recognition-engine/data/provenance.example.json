@@ -10,8 +10,8 @@
   },
   "rights": {
     "status": "pending",
-    "license_or_permission": "UNVERIFIED_FIXTURE_ONLY",
-    "rights_holder": "UNVERIFIED_FIXTURE_ONLY",
+    "license_or_permission": "fixture_rights_holder_001",
+    "rights_holder_id": "UNVERIFIED_FIXTURE_ONLY",
     "evidence_ref": "private:fixture_evidence_001",
     "allowed_uses": []
   },
