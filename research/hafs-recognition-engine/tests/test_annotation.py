@@ -94,3 +94,9 @@ def test_unhashable_reviewer_role_and_outcome_fail_without_crashing():
     assert not is_gold_label_eligible(r)
     r=sample(); r["reviewers"][0]["outcome"]={"agree":True}
     assert not is_gold_label_eligible(r)
+
+def test_personal_names_and_contact_like_reviewer_ids_are_rejected():
+    r=sample(); r["speaker_id"]="Jane Doe"
+    assert not is_gold_label_eligible(r)
+    r=sample(); r["reviewers"][0]["reviewer_id"]="teacher@example.com"
+    assert not is_gold_label_eligible(r)
