@@ -29,7 +29,10 @@ def frame_signal(
     max_frames bounds the indexing allocation for untrusted or accidentally
     oversized inputs. Increase it deliberately for long-form offline research.
     """
-    signal = np.asarray(samples, dtype=np.float64)
+    raw_signal = np.asarray(samples)
+    if np.iscomplexobj(raw_signal):
+        raise ValueError("Complex-valued audio is not supported.")
+    signal = np.asarray(raw_signal, dtype=np.float64)
     if signal.ndim != 1 or signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
     if not np.all(np.isfinite(signal)):
