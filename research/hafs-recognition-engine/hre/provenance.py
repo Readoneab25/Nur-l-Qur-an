@@ -17,6 +17,8 @@ PURPOSES = {
     "redistribution",
 }
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+OPAQUE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+PRIVATE_REF_RE = re.compile(r"^private:[A-Za-z0-9_-]{1,128}$")
 
 
 @dataclass(frozen=True)
@@ -39,8 +41,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
         return issues
 
     for key in ("asset_id", "speaker_id", "source_id"):
-        if not isinstance(record[key], str) or not record[key].strip():
-            issues.append(ProvenanceIssue(key, "must be a non-empty pseudonymous identifier"))
+        if not isinstance(record[key], str) or not OPAQUE_ID_RE.fullmatch(record[key]):
+            issues.append(ProvenanceIssue(key, "must be a pseudonymous ID using only letters, numbers, underscore or hyphen"))
     digest = record["audio_sha256"]
     if not isinstance(digest, str) or not SHA256_RE.fullmatch(digest):
         issues.append(ProvenanceIssue("audio_sha256", "must be a lowercase SHA-256 hex digest"))
@@ -52,8 +54,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
             issues.append(ProvenanceIssue("qiraah", "contains unexpected fields"))
         if qiraah.get("name") != "Hafs_an_Asim" or qiraah.get("verified") is not True:
             issues.append(ProvenanceIssue("qiraah", "Hafs_an_Asim must be explicitly human-verified"))
-        if not isinstance(qiraah.get("evidence_ref"), str) or not qiraah["evidence_ref"].strip():
-            issues.append(ProvenanceIssue("qiraah.evidence_ref", "source evidence reference is required"))
+        if not isinstance(qiraah.get("evidence_ref"), str) or not PRIVATE_REF_RE.fullmatch(qiraah["evidence_ref"]):
+            issues.append(ProvenanceIssue("qiraah.evidence_ref", "must be an opaque private evidence reference"))
 
     rights = record["rights"]
     if not isinstance(rights, Mapping):
@@ -66,9 +68,11 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
                 issues.append(ProvenanceIssue("rights." + key, "required field is missing"))
         if not isinstance(rights.get("status"), str) or rights.get("status") not in {"verified", "pending", "denied"}:
             issues.append(ProvenanceIssue("rights.status", "invalid rights status"))
-        for key in ("license_or_permission", "rights_holder", "evidence_ref"):
+        for key in ("license_or_permission", "rights_holder"):
             if not isinstance(rights.get(key), str) or not rights[key].strip():
                 issues.append(ProvenanceIssue("rights." + key, "must be a non-empty string"))
+        if not isinstance(rights.get("evidence_ref"), str) or not PRIVATE_REF_RE.fullmatch(rights["evidence_ref"]):
+            issues.append(ProvenanceIssue("rights.evidence_ref", "must be an opaque private evidence reference"))
         allowed = rights.get("allowed_uses")
         if not isinstance(allowed, list) or any(not isinstance(x, str) or x not in PURPOSES for x in allowed):
             issues.append(ProvenanceIssue("rights.allowed_uses", "must be a list of recognised permitted purposes"))
@@ -86,8 +90,8 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
             issues.append(ProvenanceIssue("consent.status", "invalid consent status"))
         if not isinstance(consent.get("participant_age_category"), str) or consent.get("participant_age_category") not in {"adult", "minor", "unknown"}:
             issues.append(ProvenanceIssue("consent.participant_age_category", "must be adult, minor or unknown"))
-        if not isinstance(consent.get("evidence_ref"), str) or not consent["evidence_ref"].strip():
-            issues.append(ProvenanceIssue("consent.evidence_ref", "consent evidence reference is required"))
+        if not isinstance(consent.get("evidence_ref"), str) or not PRIVATE_REF_RE.fullmatch(consent["evidence_ref"]):
+            issues.append(ProvenanceIssue("consent.evidence_ref", "must be an opaque private evidence reference"))
         allowed = consent.get("allowed_uses")
         if not isinstance(allowed, list) or any(not isinstance(x, str) or x not in PURPOSES for x in allowed):
             issues.append(ProvenanceIssue("consent.allowed_uses", "must be a list of recognised permitted purposes"))
