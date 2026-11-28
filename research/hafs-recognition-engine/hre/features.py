@@ -34,8 +34,12 @@ def frame_signal(
         raise ValueError("Expected a non-empty mono signal.")
     if not np.all(np.isfinite(signal)):
         raise ValueError("Signal contains non-finite values.")
-    if sample_rate <= 0 or frame_ms <= 0 or hop_ms <= 0:
-        raise ValueError("Sample rate and frame durations must be positive.")
+    if (not isinstance(sample_rate, (int, np.integer))
+            or isinstance(sample_rate, (bool, np.bool_)) or sample_rate <= 0):
+        raise ValueError("sample_rate must be a positive integer.")
+    if (not np.isfinite(frame_ms) or not np.isfinite(hop_ms)
+            or frame_ms <= 0 or hop_ms <= 0):
+        raise ValueError("Frame and hop durations must be finite and positive.")
     if not isinstance(max_frames, (int, np.integer)) or max_frames <= 0:
         raise ValueError("max_frames must be a positive integer.")
 
@@ -69,12 +73,21 @@ def mel_filterbank(
     high_hz: float | None = None,
 ) -> np.ndarray:
     """Build triangular mel filters over the non-negative FFT frequencies."""
-    if sample_rate <= 0 or n_fft < 16 or n_mels < 3:
+    if (not isinstance(sample_rate, (int, np.integer))
+            or isinstance(sample_rate, (bool, np.bool_))
+            or sample_rate <= 0
+            or not isinstance(n_fft, (int, np.integer))
+            or isinstance(n_fft, (bool, np.bool_))
+            or n_fft < 16
+            or not isinstance(n_mels, (int, np.integer))
+            or isinstance(n_mels, (bool, np.bool_))
+            or n_mels < 3):
         raise ValueError("Invalid mel filterbank configuration.")
     nyquist = sample_rate / 2.0
     high = nyquist if high_hz is None else float(high_hz)
-    if not 0 <= low_hz < high <= nyquist:
-        raise ValueError("Mel frequency bounds must be within Nyquist.")
+    if (not np.isfinite(low_hz) or not np.isfinite(high)
+            or not 0 <= low_hz < high <= nyquist):
+        raise ValueError("Mel frequency bounds must be finite and within Nyquist.")
 
     mel_points = np.linspace(_hz_to_mel(low_hz), _hz_to_mel(high), n_mels + 2)
     hz_points = _mel_to_hz(mel_points)
@@ -93,6 +106,10 @@ def mel_filterbank(
             right - np.arange(center, right)
         ) / float(right - center)
 
+    if not np.all(np.any(filters > 0, axis=1)):
+        raise ValueError(
+            "FFT resolution is too low for the requested mel filterbank."
+        )
     return filters
 
 
