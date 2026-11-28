@@ -25,3 +25,14 @@ The JSON Schema in `manifest.schema.json` describes the minimum metadata and seg
 ## Evaluation split policy
 
 Assign each speaker to only one of development, validation or held-out test. If a speaker contributes multiple recordings, all their recordings stay in the same split. Prefer recording-session separation as an additional safeguard.
+
+
+## Adult reciter and teacher-review pilot
+
+Planning materials for the first controlled, adult-only recording pilot:
+- `collection/ADULT-RECITER-RECORDING-PROTOCOL.md` — recruitment, recording, metadata, security and intake.
+- `collection/ADULT-PARTICIPANT-INFORMATION-AND-CONSENT-TEMPLATE.md` — draft consent template; requires local adult/legal review before use.
+- `collection/TEACHER-RECRUITMENT-AND-REVIEWER-PACK.md` — qualification verification, independent review and invitation draft.
+- `collection/PILOT-OPERATIONS-CHECKLIST.md` — operational gates and stop conditions.
+
+These are planning documents only. No participants or teachers have been recruited, no consent has been obtained, and no recordings have been collected. First pilot is adults aged 18+ only. Do not store raw audio, identity records, consent forms or credential evidence in Git.
