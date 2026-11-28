@@ -40,10 +40,13 @@ def frame_signal(
     if (not isinstance(sample_rate, (int, np.integer))
             or isinstance(sample_rate, (bool, np.bool_)) or sample_rate <= 0):
         raise ValueError("sample_rate must be a positive integer.")
-    if (not np.isfinite(frame_ms) or not np.isfinite(hop_ms)
+    if (isinstance(frame_ms, (bool, np.bool_)) or not isinstance(frame_ms, (int, float, np.number))
+            or isinstance(hop_ms, (bool, np.bool_)) or not isinstance(hop_ms, (int, float, np.number))
+            or not np.isfinite(frame_ms) or not np.isfinite(hop_ms)
             or frame_ms <= 0 or hop_ms <= 0):
         raise ValueError("Frame and hop durations must be finite and positive.")
-    if not isinstance(max_frames, (int, np.integer)) or max_frames <= 0:
+    if (not isinstance(max_frames, (int, np.integer))
+            or isinstance(max_frames, (bool, np.bool_)) or max_frames <= 0):
         raise ValueError("max_frames must be a positive integer.")
 
     frame_length = max(1, int(round(sample_rate * frame_ms / 1000.0)))
@@ -87,6 +90,10 @@ def mel_filterbank(
             or n_mels < 3):
         raise ValueError("Invalid mel filterbank configuration.")
     nyquist = sample_rate / 2.0
+    if isinstance(low_hz, (bool, np.bool_)) or not isinstance(low_hz, (int, float, np.number)):
+        raise ValueError("low_hz must be a finite number.")
+    if high_hz is not None and (isinstance(high_hz, (bool, np.bool_)) or not isinstance(high_hz, (int, float, np.number))):
+        raise ValueError("high_hz must be a finite number when supplied.")
     high = nyquist if high_hz is None else float(high_hz)
     if (not np.isfinite(low_hz) or not np.isfinite(high)
             or not 0 <= low_hz < high <= nyquist):
@@ -132,9 +139,12 @@ def mfcc_features(
     This is a generic acoustic descriptor, not an Arabic phoneme classifier.
     Coefficients are returned as (frames, coefficients).
     """
-    if n_mfcc < 2 or n_mfcc > n_mels:
+    if (not isinstance(n_mfcc, (int, np.integer)) or isinstance(n_mfcc, (bool, np.bool_))
+            or not isinstance(n_mels, (int, np.integer)) or isinstance(n_mels, (bool, np.bool_))
+            or n_mfcc < 2 or n_mfcc > n_mels):
         raise ValueError("n_mfcc must be between 2 and n_mels.")
-    if n_fft < 16 or n_fft & (n_fft - 1):
+    if (not isinstance(n_fft, (int, np.integer)) or isinstance(n_fft, (bool, np.bool_))
+            or n_fft < 16 or n_fft & (n_fft - 1)):
         raise ValueError("n_fft must be a power of two and at least 16.")
 
     prepared = prepare_for_features(samples, emphasis=preemphasis)
