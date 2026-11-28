@@ -46,3 +46,13 @@ def test_rms_is_higher_for_louder_signal():
 def test_invalid_mfcc_configuration_fails():
     with pytest.raises(ValueError):
         mfcc_features(tone(), 16000, n_mfcc=40, n_mels=26)
+
+
+def test_frame_signal_enforces_frame_budget_before_indexing():
+    with pytest.raises(ValueError, match="frame limit"):
+        frame_signal(np.ones(16000), 16000, max_frames=10)
+
+
+def test_frame_signal_rejects_invalid_frame_budget():
+    with pytest.raises(ValueError, match="max_frames"):
+        frame_signal(tone(), 16000, max_frames=0)
