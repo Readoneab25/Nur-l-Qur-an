@@ -23,11 +23,11 @@
     "rights": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"],
+      "required": ["status", "license_or_permission", "rights_holder_id", "evidence_ref", "allowed_uses"],
       "properties": {
         "status": {"enum": ["verified", "pending", "denied"]},
         "license_or_permission": {"type": "string", "minLength": 1},
-        "rights_holder": {"type": "string", "minLength": 1},
+        "rights_holder_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
         "evidence_ref": {"type": "string", "minLength": 1},
         "allowed_uses": {
           "type": "array",
