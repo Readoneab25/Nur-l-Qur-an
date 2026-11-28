@@ -41,6 +41,7 @@ python -m pytest -q
 - `hre/spectral.py`: frame-level spectral centroid, spread, skewness, kurtosis, zero-crossing rate, RMS and spectral flux.
 - `hre/quality.py`: descriptive clipping, RMS, DC-offset and low-energy measurements.
 - `hre/analysis.py`: high-level comparison result with explicit research-only status.
+- `hre/evaluation.py`: transparent false-correction, missed-error, precision/recall and abstention metrics for externally reviewed labels; it does not generate predictions.
 - `data/`: privacy-conscious annotation schema and a documented CC0 candidate dataset; no audio is stored in Git.
 - `tests/`: deterministic unit tests, including manifest schema checks.
 
