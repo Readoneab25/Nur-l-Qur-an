@@ -49,3 +49,11 @@ def test_dtw_stops_when_band_exceeds_compute_budget():
     comparison = np.ones((100, 2))
     with pytest.raises(ValueError, match="limit"):
         dtw_distance(reference, comparison, window=50, max_cells=100)
+
+def test_dtw_rejects_complex_features_and_boolean_budgets():
+    with pytest.raises(ValueError, match="real-valued"):
+        dtw_distance(np.array([[1 + 1j]]), np.array([[1 + 1j]]))
+    with pytest.raises(ValueError, match="window"):
+        dtw_distance(np.ones((2, 1)), np.ones((2, 1)), window=True)
+    with pytest.raises(ValueError, match="max_cells"):
+        dtw_distance(np.ones((2, 1)), np.ones((2, 1)), max_cells=True)
