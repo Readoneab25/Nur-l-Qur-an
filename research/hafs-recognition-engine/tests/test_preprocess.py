@@ -32,3 +32,9 @@ def test_preprocessing_does_not_apply_automatic_gain():
 def test_preprocessing_rejects_complex_audio():
     with pytest.raises(ValueError, match="Complex-valued"):
         remove_dc_offset(np.array([1 + 2j, 2 + 3j]))
+
+def test_pre_emphasis_rejects_complex_audio_and_boolean_coefficient():
+    with pytest.raises(ValueError, match="Complex-valued"):
+        pre_emphasis(np.array([1 + 1j, 2 + 2j]))
+    with pytest.raises(ValueError, match="coefficient"):
+        pre_emphasis(np.ones(4), True)
