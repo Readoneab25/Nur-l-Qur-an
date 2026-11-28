@@ -43,11 +43,13 @@ def inspect_audio_quality(
         raise ValueError("Sample rate must be a positive integer.")
     if (isinstance(clipping_threshold, (bool, np.bool_))
             or not isinstance(clipping_threshold, (int, float, np.number))
+            or not np.isreal(clipping_threshold)
             or not np.isfinite(clipping_threshold)
             or not 0.0 < clipping_threshold <= 1.0):
         raise ValueError("Clipping threshold must be in (0, 1].")
     if (isinstance(low_energy_threshold, (bool, np.bool_))
             or not isinstance(low_energy_threshold, (int, float, np.number))
+            or not np.isreal(low_energy_threshold)
             or not np.isfinite(low_energy_threshold) or low_energy_threshold < 0):
         raise ValueError("Low-energy threshold must be finite and non-negative.")
 
