@@ -1,0 +1,48 @@
+import numpy as np
+import pytest
+
+from hre.features import frame_rms, frame_signal, mel_filterbank, mfcc_features
+
+
+def tone(frequency=220.0, seconds=0.4, sample_rate=16000):
+    time = np.arange(int(seconds * sample_rate)) / sample_rate
+    return (0.3 * np.sin(2 * np.pi * frequency * time)).astype(np.float32)
+
+
+def test_frame_signal_returns_overlapping_frames():
+    frames = frame_signal(tone(), 16000)
+    assert frames.ndim == 2
+    assert frames.shape[1] == 400
+    assert frames.shape[0] > 1
+
+
+def test_short_signal_is_zero_padded():
+    frames = frame_signal(np.array([0.1, 0.2]), 16000)
+    assert frames.shape == (1, 400)
+    assert np.allclose(frames[0, :2], [0.1, 0.2])
+    assert np.all(frames[0, 2:] == 0)
+
+
+def test_mel_filterbank_has_expected_shape_and_nonnegative_values():
+    filters = mel_filterbank(16000, n_fft=512, n_mels=26)
+    assert filters.shape == (26, 257)
+    assert np.all(filters >= 0)
+    assert np.all(np.isfinite(filters))
+
+
+def test_mfcc_features_are_finite_and_frame_major():
+    features = mfcc_features(tone(), 16000)
+    assert features.shape[1] == 13
+    assert features.shape[0] > 1
+    assert np.all(np.isfinite(features))
+
+
+def test_rms_is_higher_for_louder_signal():
+    quiet = frame_rms(tone() * 0.1, 16000)
+    loud = frame_rms(tone() * 0.8, 16000)
+    assert np.mean(loud) > np.mean(quiet)
+
+
+def test_invalid_mfcc_configuration_fails():
+    with pytest.raises(ValueError):
+        mfcc_features(tone(), 16000, n_mfcc=40, n_mels=26)
