@@ -58,3 +58,9 @@ def test_transforms_reject_invalid_feature_matrices(bad):
 def test_cmvn_rejects_invalid_variance_floor():
     with pytest.raises(ValueError):
         cepstral_mean_variance_normalize(np.ones((2, 2)), variance_floor=0)
+
+def test_delta_rejects_boolean_window_and_cmvn_complex_floor():
+    with pytest.raises(ValueError, match="window"):
+        delta_features(np.ones((3, 2)), window=True)
+    with pytest.raises(ValueError, match="variance_floor"):
+        cepstral_mean_variance_normalize(np.ones((3, 2)), variance_floor=1e-8 + 1j)
