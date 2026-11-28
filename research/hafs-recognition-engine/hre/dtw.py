@@ -48,14 +48,14 @@ def dtw_distance(
 
     n, m = ref.shape[0], test.shape[0]
     minimum_window = abs(n - m)
-    if max(n, m) > max_cells:
-        raise ValueError("DTW path length cannot fit within the configured cell budget.")
     if (not isinstance(window, (int, np.integer))
             or isinstance(window, (bool, np.bool_)) or window < 0):
         raise ValueError("DTW window must be a non-negative integer.")
     if (not isinstance(max_cells, (int, np.integer))
             or isinstance(max_cells, (bool, np.bool_)) or max_cells <= 0):
         raise ValueError("max_cells must be a positive integer.")
+    if max(n, m) > max_cells:
+        raise ValueError("DTW path length cannot fit within the configured cell budget.")
     # A path must be able to reach the end even when sequence lengths differ.
     # The extra 50 frames (500 ms at the default 10 ms hop) bound work for
     # similar-length recordings while still permitting modest timing variation.
