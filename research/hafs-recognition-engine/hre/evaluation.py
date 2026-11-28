@@ -35,8 +35,9 @@ def evaluate_decisions(
 
     Truth values: 'correct', 'error', or 'uncertain'. Uncertain truth is
     excluded from binary rates and counted separately. Predictions must be
-    'correct', 'error', or 'abstain'. Abstentions are reported separately:
-    they are neither false corrections nor missed-error declarations.
+    'correct', 'error', or 'abstain'. Abstentions are reported separately.
+    For conservative recall, an abstention on a real error counts as not
+    detected, while the separate abstention count preserves that distinction.
     """
     actual = list(truth)
     predicted = list(predictions)
