@@ -49,7 +49,7 @@ def test_invalid_mfcc_configuration_fails():
 
 
 def test_frame_signal_enforces_frame_budget_before_indexing():
-    with pytest.raises(ValueError, match="frame limit"):
+    with pytest.raises(ValueError, match="limit is"):
         frame_signal(np.ones(16000), 16000, max_frames=10)
 
 
