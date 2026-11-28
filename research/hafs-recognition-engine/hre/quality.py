@@ -30,17 +30,21 @@ def inspect_audio_quality(
     Thresholds are descriptive defaults, not calibrated microphone pass/fail
     criteria. They should be tuned only against documented recording tests.
     """
-    signal = np.asarray(samples, dtype=np.float64)
+    raw_signal = np.asarray(samples)
+    if np.iscomplexobj(raw_signal):
+        raise ValueError("Complex-valued audio is not supported.")
+    signal = np.asarray(raw_signal, dtype=np.float64)
     if signal.ndim != 1 or signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
     if not np.all(np.isfinite(signal)):
         raise ValueError("Signal contains non-finite values.")
-    if sample_rate <= 0:
-        raise ValueError("Sample rate must be positive.")
+    if (not isinstance(sample_rate, (int, np.integer))
+            or isinstance(sample_rate, (bool, np.bool_)) or sample_rate <= 0):
+        raise ValueError("Sample rate must be a positive integer.")
     if not 0.0 < clipping_threshold <= 1.0:
         raise ValueError("Clipping threshold must be in (0, 1].")
-    if low_energy_threshold < 0:
-        raise ValueError("Low-energy threshold cannot be negative.")
+    if not np.isfinite(low_energy_threshold) or low_energy_threshold < 0:
+        raise ValueError("Low-energy threshold must be finite and non-negative.")
 
     rms_frames = frame_rms(signal.astype(np.float32), sample_rate)
     return AudioQuality(
