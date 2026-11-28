@@ -17,9 +17,9 @@ def test_evaluation_separates_false_corrections_misses_and_abstentions():
     assert result.abstained_on_correct == 1
     assert result.abstained_on_error == 1
     assert result.false_correction_rate == pytest.approx(0.5)
-    assert result.missed_error_rate == pytest.approx(1 / 3)
+    assert result.missed_error_rate == pytest.approx(2 / 3)
     assert result.error_precision == pytest.approx(0.5)
-    assert result.error_recall == pytest.approx(0.5)
+    assert result.error_recall == pytest.approx(1 / 3)
     assert result.coverage == pytest.approx(3 / 5)
     assert evaluation_to_dict(result)["total_items"] == 6
 
