@@ -28,7 +28,7 @@ def dtw_distance(
     reference: np.ndarray,
     comparison: np.ndarray,
     *,
-    window: int | None = None,
+    window: int = 50,
 ) -> DTWResult:
     """Compute Euclidean-cost DTW using rolling rows and recover path length.
 
@@ -43,9 +43,12 @@ def dtw_distance(
 
     n, m = ref.shape[0], test.shape[0]
     minimum_window = abs(n - m)
-    radius = max(minimum_window, max(n, m) if window is None else int(window))
-    if radius < minimum_window:
-        raise ValueError("DTW window is too narrow for the sequence lengths.")
+    if not isinstance(window, (int, np.integer)) or window < 0:
+        raise ValueError("DTW window must be a non-negative integer.")
+    # A path must be able to reach the end even when sequence lengths differ.
+    # The extra 50 frames (500 ms at the default 10 ms hop) bound work for
+    # similar-length recordings while still permitting modest timing variation.
+    radius = max(minimum_window, int(window))
 
     previous_cost = np.full(m + 1, np.inf, dtype=np.float64)
     previous_length = np.zeros(m + 1, dtype=np.int32)
