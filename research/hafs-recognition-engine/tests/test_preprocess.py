@@ -27,3 +27,8 @@ def test_preprocessing_does_not_apply_automatic_gain():
     signal = np.array([0.0, 0.2, 0.0, -0.2], dtype=np.float32)
     result = prepare_for_features(signal, emphasis=0.0)
     assert np.max(np.abs(result)) == pytest.approx(0.2)
+
+
+def test_preprocessing_rejects_complex_audio():
+    with pytest.raises(ValueError, match="Complex-valued"):
+        remove_dc_offset(np.array([1 + 2j, 2 + 3j]))
