@@ -30,10 +30,12 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
             issues.append(AnnotationIssue(key, "must be a non-empty pseudonymous identifier"))
     if record["qiraah"] != "Hafs_an_Asim":
         issues.append(AnnotationIssue("qiraah", "must be explicitly verified Hafs_an_Asim"))
-    for key, maximum in (("surah_number", 114), ("ayah_number", 286)):
-        value = record[key]
-        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
-            issues.append(AnnotationIssue(key, f"must be an integer between 1 and {maximum}"))
+    value = record["surah_number"]
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 114:
+        issues.append(AnnotationIssue("surah_number", "must be an integer between 1 and 114"))
+    value = record["ayah_number"]
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        issues.append(AnnotationIssue("ayah_number", "must be a positive integer; validate the Surah-specific maximum against an authoritative Quran text source"))
     segment = record["segment"]
     if not isinstance(segment, Mapping):
         issues.append(AnnotationIssue("segment", "must be an object"))
@@ -89,6 +91,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
         adj = record.get("adjudication")
         if not isinstance(adj, Mapping) or not _nonempty(adj.get("reviewer_id")) or not _nonempty(adj.get("rationale")):
             issues.append(AnnotationIssue("adjudication", "adjudication requires reviewer_id and rationale"))
+        elif isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
+            issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
     if record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
         issues.append(AnnotationIssue("adjudication_status", "uncertain labels cannot be promoted as agreed error labels"))
     return issues
