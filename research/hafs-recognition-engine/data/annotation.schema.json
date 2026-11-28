@@ -6,10 +6,10 @@
   "additionalProperties": false,
   "required": ["annotation_id", "sample_id", "asset_id", "speaker_id", "qiraah", "surah_number", "ayah_number", "segment", "expected", "observed", "error_type", "reviewers", "adjudication_status"],
   "properties": {
-    "annotation_id": {"type": "string", "minLength": 1},
-    "sample_id": {"type": "string", "minLength": 1},
-    "asset_id": {"type": "string", "minLength": 1},
-    "speaker_id": {"type": "string", "minLength": 1},
+    "annotation_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "sample_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "asset_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "speaker_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
     "qiraah": {"const": "Hafs_an_Asim"},
     "surah_number": {"type": "integer", "minimum": 1, "maximum": 114},
     "ayah_number": {"type": "integer", "minimum": 1},
@@ -49,10 +49,10 @@
       "additionalProperties": false,
       "required": ["reviewer_id", "role", "qualification_verified", "qualification_evidence_ref", "outcome"],
       "properties": {
-        "reviewer_id": {"type": "string", "minLength": 1},
+        "reviewer_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
         "role": {"enum": ["qualified_hafs_teacher", "arabic_phonetician"]},
         "qualification_verified": {"const": true},
-        "qualification_evidence_ref": {"type": "string", "minLength": 1},
+        "qualification_evidence_ref": {"type": "string", "pattern": "^private:[A-Za-z0-9_-]{1,128}$"},
         "outcome": {"enum": ["agree", "disagree", "needs_adjudication"]}
       }
     },
