@@ -136,7 +136,7 @@ def is_gold_label_eligible(record: Mapping[str, Any]) -> bool:
     """Fail-closed eligibility gate; qualification and correctness need human audit."""
     if validate_annotation(record) or record["adjudication_status"] not in {"agreed", "adjudicated"}:
         return False
-    if record["error_type"] in {"uncertain", "not_assessable"}:
+    if not isinstance(record["error_type"], str) or record["error_type"] in {"uncertain", "not_assessable"}:
         return False
     if record["adjudication_status"] == "adjudicated":
         return True
