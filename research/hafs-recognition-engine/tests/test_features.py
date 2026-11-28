@@ -56,3 +56,26 @@ def test_frame_signal_enforces_frame_budget_before_indexing():
 def test_frame_signal_rejects_invalid_frame_budget():
     with pytest.raises(ValueError, match="max_frames"):
         frame_signal(tone(), 16000, max_frames=0)
+
+
+@pytest.mark.parametrize("frame_ms,hop_ms", [
+    (float("nan"), 10.0), (25.0, float("inf")), (0.0, 10.0)
+])
+def test_frame_signal_rejects_nonfinite_or_nonpositive_durations(frame_ms, hop_ms):
+    with pytest.raises(ValueError, match="durations"):
+        frame_signal(tone(), 16000, frame_ms=frame_ms, hop_ms=hop_ms)
+
+
+def test_frame_signal_requires_integer_sample_rate():
+    with pytest.raises(ValueError, match="positive integer"):
+        frame_signal(tone(), 16000.5)
+
+
+def test_mel_filterbank_rejects_unresolvable_configuration():
+    with pytest.raises(ValueError, match="resolution"):
+        mel_filterbank(16000, n_fft=16, n_mels=26)
+
+
+def test_mel_filterbank_rejects_nonfinite_bounds():
+    with pytest.raises(ValueError, match="finite"):
+        mel_filterbank(16000, low_hz=float("nan"))
