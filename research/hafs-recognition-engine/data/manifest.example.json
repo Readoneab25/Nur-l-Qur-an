@@ -1,0 +1,49 @@
+{
+  "schema_version": "1.0",
+  "sample_id": "example_sample_001",
+  "speaker_id": "speaker_pseudonym_001",
+  "split": "development",
+  "source": {
+    "description": "FICTIONAL PLACEHOLDER — replace only with an approved recording",
+    "license_or_permission": "NOT REAL — permission record required before use",
+    "provenance_record": "FICTIONAL-RECORD-001"
+  },
+  "consent": {
+    "status": "documented",
+    "record_id": "FICTIONAL-CONSENT-001",
+    "approved_uses": ["research", "internal_testing"]
+  },
+  "recording": {
+    "private_storage_ref": "private://replace-with-approved-object-reference",
+    "format": "wav",
+    "sample_rate_hz": 16000,
+    "channels": 1,
+    "duration_seconds": 8.2,
+    "device_class": "phone microphone",
+    "notes": "Fictional metadata only. No audio is included."
+  },
+  "target": {
+    "qiraah": "Hafs_an_Asim",
+    "surah_number": 1,
+    "ayah_start": 1,
+    "ayah_end": 1,
+    "quran_text_reference": "verified source and edition reference required"
+  },
+  "review": {
+    "reviewer_id": "teacher_pseudonym_001",
+    "qualification": "qualified Qur'an teacher — verify credentials before real use",
+    "review_date": "2026-11-28",
+    "status": "pending"
+  },
+  "segments": [
+    {
+      "start_seconds": 0.0,
+      "end_seconds": 1.2,
+      "expected_text": "placeholder only",
+      "expected_phonemes": [],
+      "observed_label": "uncertain — replace after listening",
+      "label_status": "uncertain",
+      "reviewer_note": "Fictional example. Do not treat as a real phonetic annotation."
+    }
+  ]
+}
