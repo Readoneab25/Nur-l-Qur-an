@@ -5,55 +5,55 @@
 
 ## Current state
 
-The isolated research foundation is committed. The Python package contains:
+The isolated research foundation contains:
 - WAV loading, PCM conversion and mono downmixing.
 - DC-offset removal and configurable pre-emphasis.
 - MFCC-style features and optional delta/delta-delta transforms.
 - Optional CMVN, constrained DTW and bounded compute/memory guards.
 - Frame-level spectral descriptors and recording-quality diagnostics.
-- Transparent evaluation metrics for false corrections, missed errors and abstentions.
+- Transparent evaluation metrics for false corrections, missed errors, precision/recall and abstentions.
 - A comparison API that refuses to issue a pronunciation verdict.
-- AQQD metadata-only filename inventory and fail-closed Hafs/rights/teacher approval gate.
-- A teacher-annotation structural validator requiring two independent reviewers, explicit narration metadata, valid segment timing and independent adjudication.
-- A written teacher annotation protocol covering consent, privacy, reviewer disagreement, held-out speaker splits and evaluation metrics.
+- AQQD metadata-only inventory and fail-closed reference approval gate.
+- QAB word-timing/segmentation validator; annotation CC BY 4.0 attribution is separated from audio rights.
+- Teacher annotation validator requiring two independent qualified Hafs teachers, evidence references, explicit narration, asset traceability and independent qualified adjudication.
+- Private-asset provenance validator for rights, consent, use-purpose, verified Hafs and guardian consent for minors.
+- JSON schemas and fictional examples for provenance and teacher annotations.
+- Dataset-source decision and Nabr partnership request draft.
 - GitHub Actions tests on hosted runners.
 
-## Latest hosted test
+## Dataset-source decision
 
-The latest workflow run for the Surah-specific verse-bound and independent-adjudicator validation commit completed successfully:
-- Run: 56
-- Commit: `2afcf1262b7bc9b43fc43364f8ca79495f323cd8`
-- Result: success
+**Best fit for expert-reviewed learner error labels:** seek a small, written research/data partnership with Nabr. Its public research page reports 51,156 recordings, 344 hours, 24 Tajweed annotators and Hafs-licensed Quran specialists using layered phonetic/Tajweed review. However, this is not an open dataset. Nabr's public terms restrict using returned data to train competing systems unless a separate agreement explicitly permits it. No data agreement exists and no data was accessed.
 
-The test suite uses synthetic signals and fictional annotation fixtures. It validates software behaviour only; it does not prove recitation correctness or teacher qualification.
+**AQQD:** selected only as a correct-recitation acoustic-diversity candidate. The paper reports 24,183 WAV clips, 309 reciters, 70 Surahs and a CC0 1.0 deposit. The S5 label is broad 'Asim al-Kufi, not proof of individual Hafs narration. Its manual quality review is not phoneme-level learner-error annotation.
 
-## AQQD decision
+**QAB:** selected only for word timing, segmentation and repeat tests. It reports 16 Hafs recordings, 357 minutes and 18,421 reviewed word instances. CC BY 4.0 applies to annotations and metadata; audio is expressly excluded.
 
-AQQD is selected as the first candidate for correct-recitation acoustic-diversity research. Its paper reports 24,183 WAV clips, 309 reciters, 70 Surahs, and a CC0 1.0 dataset deposit. It reports S5 as the broad 'Asim al-Kufi category. This does not automatically identify each S5 clip as Hafs 'an 'Asim.
+**Iqra'Eval:** QuranMB.v2 is relevant to mispronunciation research, but its current public card exposes audio/IDs without a dataset licence or accessible label files. Iqra_Extra_IS26 contains real human mispronunciation examples but is gated and its public description does not establish qualified Hafs teacher review. No gate terms have been accepted and no files accessed.
 
-The paper explicitly says the current release has no separate transcript, phonetic alignment or precomputed feature files. It reports manual review of reciter identity, Qira'at labels, pronunciation clarity, segmentation and authenticity. This is not the same as phoneme-level learner-error annotation.
+**Quran Lab:** its public correct-recitation benchmark offers useful false-positive evaluation; error recordings remain private and the dataset uses a no-profit licence.
 
-No audio has been downloaded, committed or processed. The metadata parser and approval gate are implemented, but actual source files still require Dataverse metadata/provenance inspection and per-recording riwayah confirmation before any selected sample can be approved.
+## What has not happened
 
-## What is not built
+- No third-party audio has been downloaded, copied, committed or processed.
+- No partner licence or data access agreement has been granted.
+- No qualified teacher has reviewed an HRE annotation in this repository.
+- No real learner-error corpus exists yet.
+- No validated pronunciation detector exists yet.
+- No student-facing score, Tajweed assessment or microphone UI exists.
+- No live Hifz Teacher integration or production change has occurred.
 
-- No Arabic speech recognizer or phoneme/letter classifier.
-- No validated cross-speaker pronunciation detector.
-- No student-facing pass/fail scoring.
-- No Tajweed assessment.
-- No browser microphone UI.
-- No live Hifz Teacher integration.
-- No real teacher-labelled learner-error corpus.
+The code tests use synthetic signals and fictional records. They validate software behaviour only, not real pronunciation accuracy, teacher credentials, legal rights or consent authenticity.
 
-## Remaining evidence gates
+## Next evidence gates
 
-1. Verify exact AQQD file-level metadata, narration and provenance for a small candidate subset.
-2. Confirm rights/terms against the actual Dataverse deposit and source documentation.
-3. Obtain a separate consented learner dataset with two independent qualified Hafs teacher reviews and adjudication.
-4. Validate on unseen speakers, devices and recording environments.
-5. Measure false corrections, missed errors, abstention and per-error-class performance.
-6. Only then assess whether the deterministic non-AI approach can meet a useful accuracy threshold.
+1. Obtain written permission for a limited Nabr or equivalent partner sample, covering exact uses.
+2. Verify per-file Hafs 'an 'Asim, source provenance, audio rights and participant consent.
+3. Obtain qualified teacher annotations with two independent decisions and independent adjudication.
+4. Establish a speaker-disjoint set spanning devices and environments.
+5. Run the deterministic engine against the real set and report per-class precision/recall, false-correction rate, missed-error rate and abstention.
+6. Do not make accuracy claims until sample size and held-out results support them.
 
 ## Release rule
 
-Do not merge this branch into `main`, deploy it to live Hifz Teacher, or describe it as an accurate pronunciation detector until the evidence gates are met and the owner explicitly approves integration. Production files remain untouched.
+Do not merge into `main`, deploy to live Hifz Teacher, or describe this as an accurate pronunciation detector until the evidence gates are met and the owner explicitly approves integration. Production files remain untouched.
