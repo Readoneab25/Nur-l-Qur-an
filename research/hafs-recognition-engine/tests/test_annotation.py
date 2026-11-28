@@ -88,3 +88,9 @@ def test_asset_id_is_required_for_traceability():
     r=sample()
     del r["asset_id"]
     assert not is_gold_label_eligible(r)
+
+def test_unhashable_reviewer_role_and_outcome_fail_without_crashing():
+    r=sample(); r["reviewers"][0]["role"]={"qualified_hafs_teacher":True}
+    assert not is_gold_label_eligible(r)
+    r=sample(); r["reviewers"][0]["outcome"]={"agree":True}
+    assert not is_gold_label_eligible(r)
