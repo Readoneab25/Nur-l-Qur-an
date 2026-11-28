@@ -92,22 +92,24 @@ def load_wav(
         raise ValueError(
             f"Sample rate must be between {min_sample_rate} and {max_sample_rate} Hz."
         )
-
-    samples = pcm_to_float(raw)
-    if samples.ndim == 2:
-        if samples.shape[1] not in (1, 2):
+    if raw.ndim == 2:
+        if raw.shape[1] not in (1, 2):
             raise ValueError("Only mono or stereo WAV files are supported.")
-        samples = samples.mean(axis=1, dtype=np.float32)
-    elif samples.ndim != 1:
+    elif raw.ndim != 1:
         raise ValueError("Audio must be mono or stereo.")
 
-    duration = samples.size / float(sample_rate)
+    # Check duration before float64 normalization allocates a second large array.
+    duration = raw.shape[0] / float(sample_rate)
     if duration <= 0:
         raise ValueError("Audio duration must be greater than zero.")
     if duration > max_duration_seconds:
         raise ValueError(
             f"Audio exceeds the {max_duration_seconds:g}-second research limit."
         )
+
+    samples = pcm_to_float(raw)
+    if samples.ndim == 2:
+        samples = samples.mean(axis=1, dtype=np.float32)
 
     if not np.any(np.abs(samples) > 1e-7):
         raise ValueError("Audio is silent or below the supported signal level.")
