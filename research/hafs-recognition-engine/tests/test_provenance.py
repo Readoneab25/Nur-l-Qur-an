@@ -1,7 +1,6 @@
 from copy import deepcopy
 import hashlib
 import pytest
-import hashlib
 
 from hre.provenance import asset_eligible_for, audio_file_matches_record, sha256_file, validate_asset_record
 
