@@ -39,7 +39,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
     for key in ("annotation_id", "sample_id", "speaker_id"):
         if not _nonempty(record[key]):
             issues.append(AnnotationIssue(key, "must be a non-empty pseudonymous identifier"))
-    if record["qiraah"] != "Hafs_an_Asim":
+    if not isinstance(record["qiraah"], str) or record["qiraah"] != "Hafs_an_Asim":
         issues.append(AnnotationIssue("qiraah", "must be explicitly verified Hafs_an_Asim"))
     value = record["surah_number"]
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 114:
@@ -68,7 +68,7 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
         seq = obj.get("phoneme_sequence")
         if not isinstance(seq, list) or any(not _nonempty(x) for x in seq):
             issues.append(AnnotationIssue(name + ".phoneme_sequence", "must be a list of non-empty strings; use [] when unavailable"))
-    if record["error_type"] not in ERROR_TYPES:
+    if not isinstance(record["error_type"], str) or record["error_type"] not in ERROR_TYPES:
         issues.append(AnnotationIssue("error_type", "unknown error type"))
     reviewers = record["reviewers"]
     if not isinstance(reviewers, list) or len(reviewers) < 2:
@@ -92,18 +92,33 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
             if outcome not in REVIEW_OUTCOMES:
                 issues.append(AnnotationIssue(path + ".outcome", "invalid review outcome"))
     status = record["adjudication_status"]
-    if status not in {"pending", "agreed", "adjudicated"}:
+    if not isinstance(status, str) or status not in {"pending", "agreed", "adjudicated"}:
         issues.append(AnnotationIssue("adjudication_status", "invalid status"))
+    if isinstance(reviewers, list) and len(reviewers) >= 2:
+        qualified_teachers = [
+            r for r in reviewers
+            if isinstance(r, Mapping) and r.get("role") == "qualified_hafs_teacher"
+        ]
+        if len(qualified_teachers) < 2:
+            issues.append(AnnotationIssue("reviewers", "gold labels require at least two qualified Hafs teachers; a phonetician may assist but cannot replace them"))
     if status == "agreed" and isinstance(reviewers, list) and len(reviewers) >= 2:
         outcomes = [r.get("outcome") for r in reviewers if isinstance(r, Mapping)]
         if len(outcomes) != len(reviewers) or any(x != "agree" for x in outcomes):
             issues.append(AnnotationIssue("adjudication_status", "agreed requires every reviewer to agree"))
     if status == "adjudicated":
+        if isinstance(reviewers, list) and not any(
+            isinstance(r, Mapping) and r.get("outcome") in {"disagree", "needs_adjudication"}
+            for r in reviewers
+        ):
+            issues.append(AnnotationIssue("reviewers", "adjudication requires an original disagreement or needs_adjudication outcome"))
         adj = record.get("adjudication")
         if not isinstance(adj, Mapping) or not _nonempty(adj.get("reviewer_id")) or not _nonempty(adj.get("rationale")):
             issues.append(AnnotationIssue("adjudication", "adjudication requires reviewer_id and rationale"))
-        elif isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
-            issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
+        else:
+            if adj.get("role") != "qualified_hafs_teacher":
+                issues.append(AnnotationIssue("adjudication.role", "adjudicator must be a qualified Hafs teacher"))
+            if isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
+                issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
     if record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
         issues.append(AnnotationIssue("adjudication_status", "uncertain labels cannot be promoted as agreed error labels"))
     return issues
