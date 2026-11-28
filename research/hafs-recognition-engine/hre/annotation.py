@@ -1,11 +1,14 @@
 """Structural validator for independently teacher-reviewed Hafs annotations."""
 from dataclasses import dataclass
 from math import isfinite
+import re
 from typing import Any, Mapping
 
 ERROR_TYPES = {"correct", "substitution", "omission", "addition", "distortion", "duration", "nasalization", "uncertain", "not_assessable"}
 REVIEW_OUTCOMES = {"agree", "disagree", "needs_adjudication"}
 REVIEWER_ROLES = {"qualified_hafs_teacher", "arabic_phonetician"}
+OPAQUE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+PRIVATE_REF_RE = re.compile(r"^private:[A-Za-z0-9_-]{1,128}$")
 # Standard Kufan verse counts used for this project's Hafs reference text.
 # Keep this tied to the exact approved Quran text edition in production.
 SURAH_AYAH_COUNTS = (
@@ -46,8 +49,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
     if issues:
         return issues
     for key in ("annotation_id", "sample_id", "asset_id", "speaker_id"):
-        if not _nonempty(record[key]):
-            issues.append(AnnotationIssue(key, "must be a non-empty pseudonymous identifier"))
+        if not isinstance(record[key], str) or not OPAQUE_ID_RE.fullmatch(record[key]):
+            issues.append(AnnotationIssue(key, "must be an opaque pseudonymous ID without contact details or paths"))
     if not isinstance(record["qiraah"], str) or record["qiraah"] != "Hafs_an_Asim":
         issues.append(AnnotationIssue("qiraah", "must be explicitly verified Hafs_an_Asim"))
     value = record["surah_number"]
@@ -90,8 +93,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 issues.append(AnnotationIssue(path, "must be an object"))
                 continue
             rid, role, outcome = reviewer.get("reviewer_id"), reviewer.get("role"), reviewer.get("outcome")
-            if not _nonempty(rid):
-                issues.append(AnnotationIssue(path + ".reviewer_id", "required pseudonymous ID"))
+            if not isinstance(rid, str) or not OPAQUE_ID_RE.fullmatch(rid):
+                issues.append(AnnotationIssue(path + ".reviewer_id", "required opaque pseudonymous ID"))
             elif rid in seen:
                 issues.append(AnnotationIssue(path + ".reviewer_id", "reviewers must be independent"))
             else:
@@ -100,7 +103,8 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
                 issues.append(AnnotationIssue(path + ".role", "unrecognised reviewer role"))
             if isinstance(role, str) and role in REVIEWER_ROLES and (
                 reviewer.get("qualification_verified") is not True
-                or not _nonempty(reviewer.get("qualification_evidence_ref"))
+                or not isinstance(reviewer.get("qualification_evidence_ref"), str)
+                or not PRIVATE_REF_RE.fullmatch(reviewer.get("qualification_evidence_ref", ""))
             ):
                 issues.append(AnnotationIssue(path + ".qualification", "reviewer qualification must have a verified private evidence reference"))
             if not isinstance(outcome, str) or outcome not in REVIEW_OUTCOMES:
@@ -126,12 +130,14 @@ def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
         ):
             issues.append(AnnotationIssue("reviewers", "adjudication requires an original disagreement or needs_adjudication outcome"))
         adj = record.get("adjudication")
-        if not isinstance(adj, Mapping) or not _nonempty(adj.get("reviewer_id")) or not _nonempty(adj.get("rationale")):
+        if not isinstance(adj, Mapping) or not isinstance(adj.get("reviewer_id"), str) or not OPAQUE_ID_RE.fullmatch(adj.get("reviewer_id", "")) or not _nonempty(adj.get("rationale")):
             issues.append(AnnotationIssue("adjudication", "adjudication requires reviewer_id and rationale"))
         else:
             if adj.get("role") != "qualified_hafs_teacher":
                 issues.append(AnnotationIssue("adjudication.role", "adjudicator must be a qualified Hafs teacher"))
-            if adj.get("qualification_verified") is not True or not _nonempty(adj.get("qualification_evidence_ref")):
+            if (adj.get("qualification_verified") is not True
+                    or not isinstance(adj.get("qualification_evidence_ref"), str)
+                    or not PRIVATE_REF_RE.fullmatch(adj.get("qualification_evidence_ref", ""))):
                 issues.append(AnnotationIssue("adjudication.qualification", "adjudicator qualification must have a verified private evidence reference"))
             if isinstance(reviewers, list) and any(isinstance(r, Mapping) and r.get("reviewer_id") == adj.get("reviewer_id") for r in reviewers):
                 issues.append(AnnotationIssue("adjudication.reviewer_id", "adjudicator must be independent of the original reviewers"))
