@@ -32,6 +32,13 @@ def test_dtw_rejects_empty_and_non_finite_features():
         dtw_distance(np.array([[np.nan]]), np.array([[0.0]]))
 
 
-def test_dtw_rejects_impossible_window():
-    with pytest.raises(ValueError, match="No valid"):
-        dtw_distance(np.ones((5, 2)), np.ones((1, 2)), window=0)
+def test_dtw_expands_window_enough_to_reach_unequal_sequence_endpoints():
+    # Even a zero extra window must allow the unavoidable length difference.
+    result = dtw_distance(np.ones((5, 2)), np.ones((1, 2)), window=0)
+    assert result.normalized_cost == pytest.approx(0.0)
+    assert result.path_length == 5
+
+
+def test_dtw_rejects_negative_window():
+    with pytest.raises(ValueError, match="non-negative"):
+        dtw_distance(np.ones((2, 2)), np.ones((2, 2)), window=-1)
