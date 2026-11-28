@@ -6,6 +6,9 @@ has been recorded before an asset is considered eligible for a stated purpose.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
+import os
+from pathlib import Path
 import re
 from typing import Any, Mapping
 
@@ -117,3 +120,50 @@ def asset_eligible_for(record: Mapping[str, Any], purpose: str) -> bool:
         and record["qiraah"]["verified"] is True
         and record["qiraah"]["name"] == "Hafs_an_Asim"
     )
+
+
+
+def sha256_file(path: str | Path, *, max_file_bytes: int = 64 * 1024 * 1024) -> str:
+    """Hash a private audio file with a size cap and mutation check.
+
+    The path is used transiently and is never written into the public manifest.
+    """
+    if (not isinstance(max_file_bytes, int)
+            or isinstance(max_file_bytes, bool) or max_file_bytes <= 0):
+        raise ValueError("max_file_bytes must be a positive integer.")
+    file_path = Path(path)
+    if not file_path.is_file():
+        raise FileNotFoundError(file_path)
+    digest = hashlib.sha256()
+    total = 0
+    with file_path.open("rb") as handle:
+        initial_size = os.fstat(handle.fileno()).st_size
+        if initial_size > max_file_bytes:
+            raise ValueError("Audio file exceeds the configured hashing size limit.")
+        while True:
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_file_bytes:
+                raise ValueError("Audio file grew beyond the configured hashing size limit.")
+            digest.update(chunk)
+        final_size = os.fstat(handle.fileno()).st_size
+    if total != initial_size or final_size != initial_size:
+        raise ValueError("Audio file changed while its digest was being calculated.")
+    return digest.hexdigest()
+
+
+def audio_file_matches_record(
+    record: Mapping[str, Any],
+    path: str | Path,
+    *,
+    max_file_bytes: int = 64 * 1024 * 1024,
+) -> bool:
+    """Check that private audio bytes still match the approved manifest digest."""
+    if validate_asset_record(record):
+        return False
+    try:
+        return sha256_file(path, max_file_bytes=max_file_bytes) == record["audio_sha256"]
+    except (OSError, ValueError):
+        return False
