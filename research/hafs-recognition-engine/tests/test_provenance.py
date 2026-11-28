@@ -78,3 +78,16 @@ def test_validation_does_not_mutate_record():
     r = sample(); before = deepcopy(r)
     validate_asset_record(r)
     assert r == before
+
+def test_unhashable_status_and_age_values_fail_without_crashing():
+    r=sample(); r["rights"]["status"]={"verified": True}
+    assert validate_asset_record(r)
+    r=sample(); r["consent"]["participant_age_category"]={"adult": True}
+    assert validate_asset_record(r)
+
+def test_non_string_purpose_fails_closed():
+    assert not asset_eligible_for(sample(), {"engine_validation": True})
+
+def test_unrecognised_rights_purpose_fails_validation():
+    r=sample(); r["rights"]["allowed_uses"]=["internal_research", {"commercial_product": True}]
+    assert validate_asset_record(r)
