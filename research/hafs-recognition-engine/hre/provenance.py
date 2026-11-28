@@ -57,7 +57,7 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
         for key in ("status", "license_or_permission", "rights_holder", "evidence_ref", "allowed_uses"):
             if key not in rights:
                 issues.append(ProvenanceIssue("rights." + key, "required field is missing"))
-        if rights.get("status") not in {"verified", "pending", "denied"}:
+        if not isinstance(rights.get("status"), str) or rights.get("status") not in {"verified", "pending", "denied"}:
             issues.append(ProvenanceIssue("rights.status", "invalid rights status"))
         for key in ("license_or_permission", "rights_holder", "evidence_ref"):
             if not isinstance(rights.get(key), str) or not rights[key].strip():
@@ -73,9 +73,9 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
         for key in ("status", "participant_age_category", "evidence_ref", "allowed_uses"):
             if key not in consent:
                 issues.append(ProvenanceIssue("consent." + key, "required field is missing"))
-        if consent.get("status") not in {"verified", "pending", "withdrawn"}:
+        if not isinstance(consent.get("status"), str) or consent.get("status") not in {"verified", "pending", "withdrawn"}:
             issues.append(ProvenanceIssue("consent.status", "invalid consent status"))
-        if consent.get("participant_age_category") not in {"adult", "minor", "unknown"}:
+        if not isinstance(consent.get("participant_age_category"), str) or consent.get("participant_age_category") not in {"adult", "minor", "unknown"}:
             issues.append(ProvenanceIssue("consent.participant_age_category", "must be adult, minor or unknown"))
         if not isinstance(consent.get("evidence_ref"), str) or not consent["evidence_ref"].strip():
             issues.append(ProvenanceIssue("consent.evidence_ref", "consent evidence reference is required"))
@@ -92,7 +92,7 @@ def validate_asset_record(record: Mapping[str, Any]) -> list[ProvenanceIssue]:
 
 def asset_eligible_for(record: Mapping[str, Any], purpose: str) -> bool:
     """Return true only when provenance, rights and consent all explicitly permit purpose."""
-    if purpose not in PURPOSES or validate_asset_record(record):
+    if not isinstance(purpose, str) or purpose not in PURPOSES or validate_asset_record(record):
         return False
     rights, consent = record["rights"], record["consent"]
     return (
