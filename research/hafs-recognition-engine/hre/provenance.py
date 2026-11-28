@@ -137,7 +137,8 @@ def sha256_file(path: str | Path, *, max_file_bytes: int = 64 * 1024 * 1024) -> 
     digest = hashlib.sha256()
     total = 0
     with file_path.open("rb") as handle:
-        initial_size = os.fstat(handle.fileno()).st_size
+        initial_stat = os.fstat(handle.fileno())
+        initial_size = initial_stat.st_size
         if initial_size > max_file_bytes:
             raise ValueError("Audio file exceeds the configured hashing size limit.")
         while True:
@@ -148,8 +149,11 @@ def sha256_file(path: str | Path, *, max_file_bytes: int = 64 * 1024 * 1024) -> 
             if total > max_file_bytes:
                 raise ValueError("Audio file grew beyond the configured hashing size limit.")
             digest.update(chunk)
-        final_size = os.fstat(handle.fileno()).st_size
-    if total != initial_size or final_size != initial_size:
+        final_stat = os.fstat(handle.fileno())
+    if (total != initial_size or final_stat.st_size != initial_size
+            or final_stat.st_mtime_ns != initial_stat.st_mtime_ns
+            or final_stat.st_ctime_ns != initial_stat.st_ctime_ns
+            or final_stat.st_ino != initial_stat.st_ino):
         raise ValueError("Audio file changed while its digest was being calculated.")
     return digest.hexdigest()
 
@@ -165,5 +169,5 @@ def audio_file_matches_record(
         return False
     try:
         return sha256_file(path, max_file_bytes=max_file_bytes) == record["audio_sha256"]
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError):
         return False
