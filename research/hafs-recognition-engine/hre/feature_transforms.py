@@ -33,6 +33,7 @@ def cepstral_mean_variance_normalize(
     values = _feature_matrix(features)
     if (isinstance(variance_floor, (bool, np.bool_))
             or not isinstance(variance_floor, (int, float, np.number))
+            or not np.isreal(variance_floor)
             or not np.isfinite(variance_floor) or variance_floor <= 0):
         raise ValueError("variance_floor must be a finite positive number.")
     means = np.mean(values, axis=0, keepdims=True)
