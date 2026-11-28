@@ -16,10 +16,11 @@ class DTWResult:
 
 
 def _validate_sequence(sequence: np.ndarray, name: str) -> np.ndarray:
-    raw = np.asarray(sequence)
-    if np.iscomplexobj(raw):
+    array = np.asarray(sequence)
+    if np.iscomplexobj(array):
         raise ValueError(f"{name} must contain real-valued features.")
-    array = np.asarray(raw, dtype=np.float64)
+    if not np.issubdtype(array.dtype, np.number):
+        raise ValueError(f"{name} must use a numeric dtype.")
     if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] == 0:
         raise ValueError(f"{name} must be a non-empty 2D feature matrix.")
     if not np.all(np.isfinite(array)):
@@ -47,6 +48,8 @@ def dtw_distance(
 
     n, m = ref.shape[0], test.shape[0]
     minimum_window = abs(n - m)
+    if max(n, m) > max_cells:
+        raise ValueError("DTW path length cannot fit within the configured cell budget.")
     if (not isinstance(window, (int, np.integer))
             or isinstance(window, (bool, np.bool_)) or window < 0):
         raise ValueError("DTW window must be a non-negative integer.")
@@ -65,6 +68,11 @@ def dtw_distance(
         raise ValueError(
             f"DTW band requires {estimated_cells:,} cells; limit is {max_cells:,}."
         )
+
+    # Cast only after the cell budget is approved, avoiding an unnecessary
+    # full-size float64 copy for oversized/untrusted feature matrices.
+    ref = np.asarray(ref, dtype=np.float64)
+    test = np.asarray(test, dtype=np.float64)
 
     previous_cost = np.full(m + 1, np.inf, dtype=np.float64)
     previous_length = np.zeros(m + 1, dtype=np.int32)
