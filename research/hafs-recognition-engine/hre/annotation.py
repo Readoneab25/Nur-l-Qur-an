@@ -1,0 +1,104 @@
+"""Structural validator for independently teacher-reviewed Hafs annotations."""
+from dataclasses import dataclass
+from math import isfinite
+from typing import Any, Mapping
+
+ERROR_TYPES = {"correct", "substitution", "omission", "addition", "distortion", "duration", "nasalization", "uncertain", "not_assessable"}
+REVIEW_OUTCOMES = {"agree", "disagree", "needs_adjudication"}
+REVIEWER_ROLES = {"qualified_hafs_teacher", "arabic_phonetician"}
+
+@dataclass(frozen=True)
+class AnnotationIssue:
+    path: str
+    message: str
+
+def _nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+def validate_annotation(record: Mapping[str, Any]) -> list[AnnotationIssue]:
+    """Validate structure only; never determines Quranic or phonetic correctness."""
+    if not isinstance(record, Mapping):
+        return [AnnotationIssue("$", "record must be an object")]
+    issues = []
+    required = {"annotation_id", "sample_id", "speaker_id", "qiraah", "surah_number", "ayah_number", "segment", "expected", "observed", "error_type", "reviewers", "adjudication_status"}
+    for key in sorted(required - set(record)):
+        issues.append(AnnotationIssue(key, "required field is missing"))
+    if issues:
+        return issues
+    for key in ("annotation_id", "sample_id", "speaker_id"):
+        if not _nonempty(record[key]):
+            issues.append(AnnotationIssue(key, "must be a non-empty pseudonymous identifier"))
+    if record["qiraah"] != "Hafs_an_Asim":
+        issues.append(AnnotationIssue("qiraah", "must be explicitly verified Hafs_an_Asim"))
+    for key, maximum in (("surah_number", 114), ("ayah_number", 286)):
+        value = record[key]
+        if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= maximum:
+            issues.append(AnnotationIssue(key, f"must be an integer between 1 and {maximum}"))
+    segment = record["segment"]
+    if not isinstance(segment, Mapping):
+        issues.append(AnnotationIssue("segment", "must be an object"))
+    else:
+        start, end = segment.get("start_seconds"), segment.get("end_seconds")
+        if any(isinstance(x, bool) or not isinstance(x, (int, float)) or not isfinite(x) for x in (start, end)):
+            issues.append(AnnotationIssue("segment", "timestamps must be finite numbers"))
+        elif start < 0 or end <= start:
+            issues.append(AnnotationIssue("segment", "requires 0 <= start_seconds < end_seconds"))
+        if segment.get("unit") != "seconds":
+            issues.append(AnnotationIssue("segment.unit", "must explicitly be seconds"))
+    for name in ("expected", "observed"):
+        obj = record[name]
+        if not isinstance(obj, Mapping):
+            issues.append(AnnotationIssue(name, "must be an object"))
+            continue
+        if not _nonempty(obj.get("text")):
+            issues.append(AnnotationIssue(name + ".text", "must be non-empty"))
+        seq = obj.get("phoneme_sequence")
+        if not isinstance(seq, list) or any(not _nonempty(x) for x in seq):
+            issues.append(AnnotationIssue(name + ".phoneme_sequence", "must be a list of non-empty strings; use [] when unavailable"))
+    if record["error_type"] not in ERROR_TYPES:
+        issues.append(AnnotationIssue("error_type", "unknown error type"))
+    reviewers = record["reviewers"]
+    if not isinstance(reviewers, list) or len(reviewers) < 2:
+        issues.append(AnnotationIssue("reviewers", "at least two independent reviewers are required"))
+    else:
+        seen = set()
+        for i, reviewer in enumerate(reviewers):
+            path = f"reviewers[{i}]"
+            if not isinstance(reviewer, Mapping):
+                issues.append(AnnotationIssue(path, "must be an object"))
+                continue
+            rid, role, outcome = reviewer.get("reviewer_id"), reviewer.get("role"), reviewer.get("outcome")
+            if not _nonempty(rid):
+                issues.append(AnnotationIssue(path + ".reviewer_id", "required pseudonymous ID"))
+            elif rid in seen:
+                issues.append(AnnotationIssue(path + ".reviewer_id", "reviewers must be independent"))
+            else:
+                seen.add(rid)
+            if role not in REVIEWER_ROLES:
+                issues.append(AnnotationIssue(path + ".role", "unrecognised reviewer role"))
+            if outcome not in REVIEW_OUTCOMES:
+                issues.append(AnnotationIssue(path + ".outcome", "invalid review outcome"))
+    status = record["adjudication_status"]
+    if status not in {"pending", "agreed", "adjudicated"}:
+        issues.append(AnnotationIssue("adjudication_status", "invalid status"))
+    if status == "agreed" and isinstance(reviewers, list) and len(reviewers) >= 2:
+        outcomes = [r.get("outcome") for r in reviewers if isinstance(r, Mapping)]
+        if len(outcomes) != len(reviewers) or any(x != "agree" for x in outcomes):
+            issues.append(AnnotationIssue("adjudication_status", "agreed requires every reviewer to agree"))
+    if status == "adjudicated":
+        adj = record.get("adjudication")
+        if not isinstance(adj, Mapping) or not _nonempty(adj.get("reviewer_id")) or not _nonempty(adj.get("rationale")):
+            issues.append(AnnotationIssue("adjudication", "adjudication requires reviewer_id and rationale"))
+    if record["error_type"] in {"uncertain", "not_assessable"} and status == "agreed":
+        issues.append(AnnotationIssue("adjudication_status", "uncertain labels cannot be promoted as agreed error labels"))
+    return issues
+
+def is_gold_label_eligible(record: Mapping[str, Any]) -> bool:
+    """Fail-closed eligibility gate; qualification and correctness need human audit."""
+    if validate_annotation(record) or record["adjudication_status"] not in {"agreed", "adjudicated"}:
+        return False
+    if record["error_type"] in {"uncertain", "not_assessable"}:
+        return False
+    if record["adjudication_status"] == "adjudicated":
+        return True
+    return all(r["outcome"] == "agree" for r in record["reviewers"])
