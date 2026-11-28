@@ -92,14 +92,19 @@ def evaluate_decisions(
         false_correction_rate=ratio(
             counts["false_corrections"], counts["true_correct"]
         ),
-        missed_error_rate=ratio(counts["missed_errors"], counts["true_error"]),
+        # Abstaining on a real error is not a successful detection; count it
+        # as not caught in recall/missed-error rate while reporting abstention
+        # separately for transparency.
+        missed_error_rate=ratio(
+            counts["missed_errors"] + counts["abstained_on_error"],
+            counts["true_error"],
+        ),
         error_precision=ratio(
             counts["true_positive_errors"],
             counts["true_positive_errors"] + counts["false_corrections"],
         ),
         error_recall=ratio(
-            counts["true_positive_errors"],
-            counts["true_positive_errors"] + counts["missed_errors"],
+            counts["true_positive_errors"], counts["true_error"]
         ),
         coverage=ratio(issued, evaluable),
     )
