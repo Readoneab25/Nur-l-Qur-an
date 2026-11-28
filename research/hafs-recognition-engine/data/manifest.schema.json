@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/hre/manifest.schema.json",
+  "title": "HRE Reference Audio Manifest",
+  "description": "Metadata for private, consented and human-reviewed audio. This schema does not authorize publication or use.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sample_id",
+    "speaker_id",
+    "split",
+    "source",
+    "consent",
+    "recording",
+    "target",
+    "review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "sample_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{3,80}$"
+    },
+    "speaker_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{3,80}$",
+      "description": "Pseudonymous identifier; never a real name or contact detail."
+    },
+    "split": {
+      "enum": ["development", "validation", "held_out_test"]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["description", "license_or_permission", "provenance_record"],
+      "properties": {
+        "description": {"type": "string", "minLength": 3},
+        "license_or_permission": {"type": "string", "minLength": 3},
+        "provenance_record": {"type": "string", "minLength": 3}
+      }
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "record_id", "approved_uses"],
+      "properties": {
+        "status": {"const": "documented"},
+        "record_id": {"type": "string", "minLength": 3},
+        "approved_uses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["research", "internal_testing", "public_release"]}
+        },
+        "guardian_consent_record_id": {"type": "string"}
+      }
+    },
+    "recording": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["private_storage_ref", "format", "sample_rate_hz", "channels", "duration_seconds", "device_class"],
+      "properties": {
+        "private_storage_ref": {"type": "string", "minLength": 3},
+        "format": {"enum": ["wav", "flac", "m4a", "webm", "ogg"]},
+        "sample_rate_hz": {"type": "integer", "minimum": 8000, "maximum": 96000},
+        "channels": {"enum": [1, 2]},
+        "duration_seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 600},
+        "device_class": {"type": "string", "minLength": 2},
+        "notes": {"type": "string"}
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qiraah", "surah_number", "ayah_start", "ayah_end", "quran_text_reference"],
+      "properties": {
+        "qiraah": {"const": "Hafs_an_Asim"},
+        "surah_number": {"type": "integer", "minimum": 1, "maximum": 114},
+        "ayah_start": {"type": "integer", "minimum": 1},
+        "ayah_end": {"type": "integer", "minimum": 1},
+        "quran_text_reference": {"type": "string", "minLength": 3}
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer_id", "qualification", "review_date", "status"],
+      "properties": {
+        "reviewer_id": {"type": "string", "minLength": 3},
+        "qualification": {"type": "string", "minLength": 3},
+        "review_date": {"type": "string", "format": "date"},
+        "status": {"enum": ["pending", "reviewed", "adjudicated"]}
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start_seconds", "end_seconds", "expected_text", "observed_label", "label_status"],
+        "properties": {
+          "start_seconds": {"type": "number", "minimum": 0},
+          "end_seconds": {"type": "number", "exclusiveMinimum": 0},
+          "expected_text": {"type": "string", "minLength": 1},
+          "expected_phonemes": {"type": "array", "items": {"type": "string"}},
+          "observed_label": {"type": "string", "minLength": 1},
+          "label_status": {"enum": ["correct", "substitution", "omission", "uncertain", "not_assessable"]},
+          "reviewer_note": {"type": "string"}
+        }
+      }
+    }
+  }
+}
