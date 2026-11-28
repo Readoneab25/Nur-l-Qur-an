@@ -34,3 +34,8 @@ def test_centroid_tracks_tone_frequency_approximately():
 def test_spectral_features_reject_invalid_fft_size():
     with pytest.raises(ValueError, match="power of two"):
         extract_spectral_features(make_tone(300), 16000, n_fft=500)
+
+
+def test_spectral_features_reject_noninteger_fft_size():
+    with pytest.raises(ValueError, match="integer power"):
+        extract_spectral_features(make_tone(300), 16000, n_fft=512.5)
