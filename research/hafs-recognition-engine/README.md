@@ -34,7 +34,8 @@ python -m pytest -q
 ## Current modules
 
 - `hre/audio.py`: safe WAV loading and PCM normalization.
-- `hre/features.py`: framing, mel filterbank and MFCC-style feature extraction.
+- `hre/features.py`: bounded framing, mel filterbank and MFCC-style feature extraction.
+- `hre/feature_transforms.py`: optional delta/delta-delta features and opt-in cepstral mean/variance normalization (CMVN).
 - `hre/dtw.py`: memory-conscious constrained DTW with input validation and a compute budget.
 - `hre/preprocess.py`: DC-offset removal and configurable pre-emphasis (no automatic gain control).
 - `hre/spectral.py`: frame-level spectral centroid, spread, skewness, kurtosis, zero-crossing rate, RMS and spectral flux.
@@ -50,6 +51,7 @@ GitHub Actions runs the Python test suite on GitHub-hosted runners. The owner do
 ## Next research gates
 
 1. Review feature extraction against established signal-processing references.
+2. Compare static MFCC, MFCC+delta, MFCC+delta+delta-delta, CMN and CMVN as separate ablations; do not assume normalization improves Hafs sound discrimination.
 2. Add real, licensed, human-verified Hafs recordings only after provenance and consent are documented.
 3. Establish speaker-independent train/validation/test partitions (no tuning on held-out audio).
 4. Ask qualified Qur'an teachers to annotate target pronunciation contrasts.
