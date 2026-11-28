@@ -42,3 +42,10 @@ def test_dtw_expands_window_enough_to_reach_unequal_sequence_endpoints():
 def test_dtw_rejects_negative_window():
     with pytest.raises(ValueError, match="non-negative"):
         dtw_distance(np.ones((2, 2)), np.ones((2, 2)), window=-1)
+
+
+def test_dtw_stops_when_band_exceeds_compute_budget():
+    reference = np.ones((100, 2))
+    comparison = np.ones((100, 2))
+    with pytest.raises(ValueError, match="limit"):
+        dtw_distance(reference, comparison, window=50, max_cells=100)
