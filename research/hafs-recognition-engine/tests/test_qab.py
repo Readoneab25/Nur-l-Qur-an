@@ -1,6 +1,6 @@
 from copy import deepcopy
 
-from hre.qab import qab_annotations_are_reusable, validate_qab_record, validate_word_id
+from hre.qab import qab_annotations_are_reusable, qab_audio_processing_allowed, validate_qab_record, validate_word_id
 
 
 def record():
@@ -29,12 +29,13 @@ def test_valid_repeats_and_word_timing_are_accepted():
 
 def test_annotation_license_never_implies_audio_permission():
     r = record()
-    assert not qab_annotations_are_reusable(r, attribution_recorded=True)
-    assert qab_annotations_are_reusable(r, attribution_recorded=True, audio_permission_verified=True)
+    assert qab_annotations_are_reusable(r, attribution_recorded=True)
+    assert not qab_audio_processing_allowed(separate_audio_permission_verified=False)
+    assert qab_audio_processing_allowed(separate_audio_permission_verified=True)
 
 
 def test_missing_attribution_fails_closed():
-    assert not qab_annotations_are_reusable(record(), attribution_recorded=False, audio_permission_verified=True)
+    assert not qab_annotations_are_reusable(record(), attribution_recorded=False)
 
 
 def test_wrong_riwayah_is_rejected():
@@ -83,3 +84,14 @@ def test_word_id_shapes():
     assert not validate_word_id("1:2:0")
     assert not validate_word_id("115:1:1")
     assert not validate_word_id("Basmala:0")
+
+def test_segments_must_be_time_ordered():
+    r=record()
+    r["segments"][1]["start_s"]=0.0
+    assert validate_qab_record(r)
+
+def test_segment_overlap_must_not_exceed_half_second():
+    r=record()
+    r["segments"][1]["start_s"]=0.5
+    r["segments"][1]["end_s"]=1.8
+    assert validate_qab_record(r)
