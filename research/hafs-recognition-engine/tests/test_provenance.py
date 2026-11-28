@@ -91,3 +91,9 @@ def test_non_string_purpose_fails_closed():
 def test_unrecognised_rights_purpose_fails_validation():
     r=sample(); r["rights"]["allowed_uses"]=["internal_research", {"commercial_product": True}]
     assert validate_asset_record(r)
+
+def test_personal_names_and_contact_like_ids_are_rejected():
+    r=sample(); r["speaker_id"]="Jane Doe"
+    assert validate_asset_record(r)
+    r=sample(); r["asset_id"]="name@example.com"
+    assert validate_asset_record(r)
