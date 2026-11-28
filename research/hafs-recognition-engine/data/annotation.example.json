@@ -1,0 +1,18 @@
+{
+  "annotation_id": "fixture_annotation_001",
+  "sample_id": "fixture_sample_001",
+  "asset_id": "fixture_asset_001",
+  "speaker_id": "fixture_speaker_001",
+  "qiraah": "Hafs_an_Asim",
+  "surah_number": 1,
+  "ayah_number": 2,
+  "segment": {"start_seconds": 1.2, "end_seconds": 1.8, "unit": "seconds"},
+  "expected": {"text": "fictional expected phonetic sequence", "phoneme_sequence": ["p1", "p2"]},
+  "observed": {"text": "fictional observed phonetic sequence", "phoneme_sequence": ["p1", "p3"]},
+  "error_type": "substitution",
+  "reviewers": [
+    {"reviewer_id": "fixture_teacher_01", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "PRIVATE_FIXTURE_REF_01", "outcome": "agree"},
+    {"reviewer_id": "fixture_teacher_02", "role": "qualified_hafs_teacher", "qualification_verified": true, "qualification_evidence_ref": "PRIVATE_FIXTURE_REF_02", "outcome": "agree"}
+  ],
+  "adjudication_status": "agreed"
+}
