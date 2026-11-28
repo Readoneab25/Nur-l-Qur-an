@@ -46,3 +46,25 @@ def test_load_wav_rejects_unsupported_rate(tmp_path):
     wavfile.write(path, 4000, np.ones(1600, dtype=np.int16) * 100)
     with pytest.raises(ValueError, match="Sample rate"):
         load_wav(path)
+
+
+def test_load_wav_rejects_oversized_file_before_decode(tmp_path):
+    path = tmp_path / "oversized.wav"
+    path.write_bytes(b"not decoded")
+    with pytest.raises(ValueError, match="file is"):
+        load_wav(path, max_file_bytes=4)
+
+
+@pytest.mark.parametrize("duration", [0, -1, float("inf"), float("nan")])
+def test_load_wav_rejects_invalid_duration_limit(tmp_path, duration):
+    path = tmp_path / "valid.wav"
+    wavfile.write(path, 16000, np.ones(160, dtype=np.int16) * 100)
+    with pytest.raises(ValueError, match="max_duration_seconds"):
+        load_wav(path, max_duration_seconds=duration)
+
+
+def test_load_wav_rejects_invalid_sample_rate_bounds(tmp_path):
+    path = tmp_path / "valid.wav"
+    wavfile.write(path, 16000, np.ones(160, dtype=np.int16) * 100)
+    with pytest.raises(ValueError, match="sample-rate limits"):
+        load_wav(path, min_sample_rate=48000, max_sample_rate=8000)
