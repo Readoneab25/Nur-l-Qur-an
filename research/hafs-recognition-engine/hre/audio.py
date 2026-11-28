@@ -54,6 +54,7 @@ def load_wav(
     max_duration_seconds: float = 60.0,
     min_sample_rate: int = 8_000,
     max_sample_rate: int = 48_000,
+    max_file_bytes: int = 64 * 1024 * 1024,
 ) -> AudioSignal:
     """Load a WAV file, downmix channels, and validate size/rate.
 
@@ -63,6 +64,21 @@ def load_wav(
     file_path = Path(path)
     if not file_path.is_file():
         raise FileNotFoundError(file_path)
+    if not np.isfinite(max_duration_seconds) or max_duration_seconds <= 0:
+        raise ValueError("max_duration_seconds must be finite and positive.")
+    if (not isinstance(max_file_bytes, (int, np.integer))
+            or isinstance(max_file_bytes, (bool, np.bool_)) or max_file_bytes <= 0):
+        raise ValueError("max_file_bytes must be a positive integer.")
+    if (not isinstance(min_sample_rate, (int, np.integer))
+            or not isinstance(max_sample_rate, (int, np.integer))
+            or min_sample_rate <= 0 or max_sample_rate < min_sample_rate):
+        raise ValueError("Invalid sample-rate limits.")
+    # Reject oversized files before scipy allocates an array for their payload.
+    file_size = file_path.stat().st_size
+    if file_size > max_file_bytes:
+        raise ValueError(
+            f"WAV file is {file_size:,} bytes; limit is {max_file_bytes:,}."
+        )
 
     sample_rate, raw = wavfile.read(file_path)
     if not isinstance(sample_rate, (int, np.integer)) or sample_rate <= 0:
