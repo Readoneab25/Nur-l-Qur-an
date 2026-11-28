@@ -7,7 +7,10 @@ import numpy as np
 
 def remove_dc_offset(samples: np.ndarray) -> np.ndarray:
     """Remove the constant mean component without changing relative dynamics."""
-    signal = np.asarray(samples, dtype=np.float64)
+    raw_signal = np.asarray(samples)
+    if np.iscomplexobj(raw_signal):
+        raise ValueError("Complex-valued audio is not supported.")
+    signal = np.asarray(raw_signal, dtype=np.float64)
     if signal.ndim != 1 or signal.size == 0:
         raise ValueError("Expected a non-empty mono signal.")
     if not np.all(np.isfinite(signal)):
