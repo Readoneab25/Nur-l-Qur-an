@@ -17,7 +17,7 @@
       "properties": {
         "name": {"const": "Hafs_an_Asim"},
         "verified": {"const": true},
-        "evidence_ref": {"type": "string", "minLength": 1}
+        "evidence_ref": {"type": "string", "pattern": "^private:[A-Za-z0-9_-]{1,128}$"}
       }
     },
     "rights": {
