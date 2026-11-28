@@ -6,9 +6,9 @@
   "additionalProperties": false,
   "required": ["asset_id", "speaker_id", "source_id", "audio_sha256", "qiraah", "rights", "consent"],
   "properties": {
-    "asset_id": {"type": "string", "minLength": 1},
-    "speaker_id": {"type": "string", "minLength": 1, "description": "Pseudonymous ID only."},
-    "source_id": {"type": "string", "minLength": 1},
+    "asset_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "speaker_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$", "description": "Pseudonymous ID only."},
+    "source_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
     "audio_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "qiraah": {
       "type": "object",
@@ -28,7 +28,7 @@
         "status": {"enum": ["verified", "pending", "denied"]},
         "license_or_permission": {"type": "string", "minLength": 1},
         "rights_holder_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-        "evidence_ref": {"type": "string", "minLength": 1},
+        "evidence_ref": {"type": "string", "pattern": "^private:[A-Za-z0-9_-]{1,128}$"},
         "allowed_uses": {
           "type": "array",
           "uniqueItems": true,
