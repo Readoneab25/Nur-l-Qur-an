@@ -33,8 +33,10 @@ def extract_spectral_features(
     These are descriptive measurements only. They are not phoneme labels,
     and thresholds must not be invented from synthetic signals.
     """
-    if n_fft < 16 or n_fft & (n_fft - 1):
-        raise ValueError("n_fft must be a power of two and at least 16.")
+    if (not isinstance(n_fft, (int, np.integer))
+            or isinstance(n_fft, (bool, np.bool_))
+            or n_fft < 16 or n_fft & (n_fft - 1)):
+        raise ValueError("n_fft must be an integer power of two and at least 16.")
 
     frames = frame_signal(
         samples, sample_rate, frame_ms=frame_ms, hop_ms=hop_ms
