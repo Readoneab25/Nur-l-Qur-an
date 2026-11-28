@@ -100,3 +100,9 @@ def test_personal_names_and_contact_like_reviewer_ids_are_rejected():
     assert not is_gold_label_eligible(r)
     r=sample(); r["reviewers"][0]["reviewer_id"]="teacher@example.com"
     assert not is_gold_label_eligible(r)
+
+def test_configured_hafs_verse_count_table_covers_all_surahs():
+    from hre.annotation import SURAH_AYAH_COUNTS
+    assert len(SURAH_AYAH_COUNTS) == 114
+    assert SURAH_AYAH_COUNTS[0] == 7
+    assert SURAH_AYAH_COUNTS[-1] == 6
