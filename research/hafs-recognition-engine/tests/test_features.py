@@ -84,3 +84,15 @@ def test_mel_filterbank_rejects_nonfinite_bounds():
 def test_frame_signal_rejects_complex_audio():
     with pytest.raises(ValueError, match="Complex-valued"):
         frame_signal(np.array([1 + 2j, 2 + 3j]), 16000)
+
+def test_frame_signal_rejects_boolean_budget_and_complex_durations():
+    with pytest.raises(ValueError, match="max_frames"):
+        frame_signal(tone(), 16000, max_frames=True)
+    with pytest.raises(ValueError, match="durations"):
+        frame_signal(tone(), 16000, frame_ms=25 + 1j)
+
+def test_mel_filterbank_rejects_non_numeric_or_complex_bounds():
+    with pytest.raises(ValueError, match="low_hz"):
+        mel_filterbank(16000, low_hz="50")
+    with pytest.raises(ValueError, match="high_hz"):
+        mel_filterbank(16000, high_hz=7000 + 1j)
