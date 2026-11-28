@@ -41,9 +41,14 @@ def inspect_audio_quality(
     if (not isinstance(sample_rate, (int, np.integer))
             or isinstance(sample_rate, (bool, np.bool_)) or sample_rate <= 0):
         raise ValueError("Sample rate must be a positive integer.")
-    if not 0.0 < clipping_threshold <= 1.0:
+    if (isinstance(clipping_threshold, (bool, np.bool_))
+            or not isinstance(clipping_threshold, (int, float, np.number))
+            or not np.isfinite(clipping_threshold)
+            or not 0.0 < clipping_threshold <= 1.0):
         raise ValueError("Clipping threshold must be in (0, 1].")
-    if not np.isfinite(low_energy_threshold) or low_energy_threshold < 0:
+    if (isinstance(low_energy_threshold, (bool, np.bool_))
+            or not isinstance(low_energy_threshold, (int, float, np.number))
+            or not np.isfinite(low_energy_threshold) or low_energy_threshold < 0):
         raise ValueError("Low-energy threshold must be finite and non-negative.")
 
     rms_frames = frame_rms(signal.astype(np.float32), sample_rate)
