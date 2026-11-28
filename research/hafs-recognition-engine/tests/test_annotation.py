@@ -50,3 +50,16 @@ def test_boolean_is_not_valid_ayah_number():
 def test_validation_does_not_mutate_record():
     r=sample(); before=deepcopy(r); validate_annotation(r)
     assert r==before
+
+def test_ayah_number_uses_surah_specific_verse_count():
+    r=sample(); r["surah_number"]=1; r["ayah_number"]=8
+    assert not is_gold_label_eligible(r)
+    r=sample(); r["surah_number"]=2; r["ayah_number"]=286
+    assert is_gold_label_eligible(r)
+
+def test_adjudicator_must_be_independent():
+    r=sample()
+    r["reviewers"][1]["outcome"]="disagree"
+    r["adjudication_status"]="adjudicated"
+    r["adjudication"]={"reviewer_id":"teacher_01","rationale":"Reviewed disagreement."}
+    assert not is_gold_label_eligible(r)
