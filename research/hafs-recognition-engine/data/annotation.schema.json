@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/hre/annotation.schema.json",
+  "title": "HRE teacher-reviewed pronunciation annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["annotation_id", "sample_id", "asset_id", "speaker_id", "qiraah", "surah_number", "ayah_number", "segment", "expected", "observed", "error_type", "reviewers", "adjudication_status"],
+  "properties": {
+    "annotation_id": {"type": "string", "minLength": 1},
+    "sample_id": {"type": "string", "minLength": 1},
+    "asset_id": {"type": "string", "minLength": 1},
+    "speaker_id": {"type": "string", "minLength": 1},
+    "qiraah": {"const": "Hafs_an_Asim"},
+    "surah_number": {"type": "integer", "minimum": 1, "maximum": 114},
+    "ayah_number": {"type": "integer", "minimum": 1},
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_seconds", "end_seconds", "unit"],
+      "properties": {
+        "start_seconds": {"type": "number", "minimum": 0},
+        "end_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "unit": {"const": "seconds"}
+      }
+    },
+    "expected": {"$ref": "#/$defs/phonetic"},
+    "observed": {"$ref": "#/$defs/phonetic"},
+    "error_type": {"enum": ["correct", "substitution", "omission", "addition", "distortion", "duration", "nasalization", "uncertain", "not_assessable"]},
+    "reviewers": {
+      "type": "array",
+      "minItems": 2,
+      "items": {"$ref": "#/$defs/reviewer"}
+    },
+    "adjudication_status": {"enum": ["pending", "agreed", "adjudicated"]},
+    "adjudication": {"$ref": "#/$defs/adjudication"}
+  },
+  "$defs": {
+    "phonetic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "phoneme_sequence"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "phoneme_sequence": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "reviewer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer_id", "role", "qualification_verified", "qualification_evidence_ref", "outcome"],
+      "properties": {
+        "reviewer_id": {"type": "string", "minLength": 1},
+        "role": {"enum": ["qualified_hafs_teacher", "arabic_phonetician"]},
+        "qualification_verified": {"const": true},
+        "qualification_evidence_ref": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["agree", "disagree", "needs_adjudication"]}
+      }
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reviewer_id", "role", "qualification_verified", "qualification_evidence_ref", "rationale"],
+      "properties": {
+        "reviewer_id": {"type": "string", "minLength": 1},
+        "role": {"const": "qualified_hafs_teacher"},
+        "qualification_verified": {"const": true},
+        "qualification_evidence_ref": {"type": "string", "minLength": 1},
+        "rationale": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
