@@ -35,6 +35,7 @@ def pre_emphasis(samples: np.ndarray, coefficient: float = 0.97) -> np.ndarray:
         raise ValueError("Signal contains non-finite values.")
     if (isinstance(coefficient, (bool, np.bool_))
             or not isinstance(coefficient, (int, float, np.number))
+            or not np.isreal(coefficient)
             or not np.isfinite(coefficient) or not 0.0 <= coefficient < 1.0):
         raise ValueError("Pre-emphasis coefficient must be in [0, 1).")
 
