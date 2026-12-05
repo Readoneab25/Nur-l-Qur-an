@@ -1,42 +1,31 @@
-# Nur-l-Qur'an · نور القرآن
+# Nur-l-Qur'an
 
-A free web app for reading the Qur'an, listening to continuous Surah recitations, exploring the 99 Names of Allah, and practising Hifz with browser speech recognition.
+Read the Qur'an, listen to complete recitations, explore the 99 Names of Allah and memorise with **Hifz Teacher** — live, word-by-word recitation tracking using your browser's Arabic speech recognition.
 
-## Live
+- **App:** `hifz-teacher/` — a static, installable web app (PWA). No build step.
+- **Landing page:** `index.html`
+- **Data:** text, translation and audio from [AlQuran.cloud](https://alquran.cloud) / Islamic Network.
 
-- **Hifz Teacher (main app):** https://readoneab25.github.io/Nur-l-Qur-an/hifz-teacher/
-- **Landing page:** https://readoneab25.github.io/Nur-l-Qur-an/
+## Run locally
 
-## Features
+Serve the folder with any static server (service workers and the microphone need `https` or `localhost`):
 
-- **Hifz Teacher** — continuous Arabic speech recognition, word-level progress, vibration alerts
-- **Read Quran** — Uthmani text + English translation (AlQuran.cloud)
-- **Recitations** — full-Surah continuous audio (multiple reciters)
-- **99 Names of Allah** — searchable Asma ul Husna
-- Installable PWA (Chrome / Edge)
+```
+python3 -m http.server 8080
+```
+
+Open `http://localhost:8080/hifz-teacher/` in Chrome.
+
+## Hifz Teacher files
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `style.css` | Interface |
+| `script.js` | App logic: reading, audio, recitation tracking |
+| `matcher.js` | Arabic word matching that tolerates speech-service spelling and mishearing |
+| `names.js` | The 99 Names data |
+| `sw.js`, `manifest.json`, `icon.svg` | Offline shell and install support |
 
 ## Notes
 
-- Speech recognition works best in recent **Chrome**-based browsers with microphone permission and an internet connection.
-- Recognition can make mistakes. A vibration or "CHECK WORD" status is a *possible* mismatch, not a final judgement of your recitation. A qualified teacher remains the best source of correction.
-- Audio and Quran text are provided via [AlQuran.cloud](https://alquran.cloud).
-
-## Structure
-
-```
-/
-  index.html          Landing page
-  text.html / de.html / name.html   Older pages
-  hifz-teacher/       Modern PWA app
-    index.html
-    script.js
-    style.css
-    sw.js
-    manifest.json
-```
-
-## Development
-
-Static site — open any HTML file locally or use GitHub Pages. No build step required.
-
-Made with care for the Ummah.
+Speech recognition runs in the browser (best in Chrome) and needs an internet connection. It is a memorisation aid, not a Tajweed grader.
