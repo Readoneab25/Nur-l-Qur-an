@@ -76,15 +76,25 @@ export function start(h) {
     ctx.createMediaStreamSource(stream).connect(node); node.connect(mute); mute.connect(ctx.destination);
     h.onReady && h.onReady();
 
+    let fails = 0;
     const run = async () => {
       busy = true;
       const silentFor = Date.now() - lastVoice, audio = buf.slice();
       pending = 0;
       try {
-        const out = await asr(audio, { language: "arabic", task: "transcribe" });
+        let out;
+        /* Qur'an-tuned checkpoints often reject a language/task hint, so try without it first. */
+        try { out = await asr(audio, { max_new_tokens: 128 }); }
+        catch (e1) { out = await asr(audio, { max_new_tokens: 128, language: "arabic", task: "transcribe" }); }
+        fails = 0;
         const text = ((Array.isArray(out) ? out[0] : out) || {}).text || "";
         if (!st.stopped && text.trim()) h.onText(text.trim());
-      } catch (e) { if (!st.stopped) h.onStatus && h.onStatus("Quran engine hiccup — continuing."); }
+      } catch (e) {
+        fails++;
+        console.warn("Quran engine inference failed", e);
+        const msg = String((e && e.message) || e).slice(0, 90);
+        if (!st.stopped) { if (fails >= 3) h.onError && h.onError(new Error(msg)); else h.onStatus && h.onStatus("Quran engine error: " + msg); }
+      }
       if (silentFor > 1300) { voiced = false; buf = new Float32Array(0); }
       busy = false;
     };

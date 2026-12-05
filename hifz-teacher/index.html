@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Doto:wght@400;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=14">
+<link rel="stylesheet" href="./style.css?v=15">
 </head>
 <body data-page="hifzPage">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -30,6 +30,14 @@
   <div class="appbar-title" id="appbarTitle">Hifz</div>
   <button class="icon-btn" id="aboutBtn" type="button" aria-label="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
 </header>
+
+<!-- Live status: stays pinned at the top while you recite and the page auto-scrolls -->
+<div class="livebar" id="liveBar" aria-live="polite">
+  <div class="live-top"><span class="live-state"><i></i><b id="liveState">Ready</b></span><span class="live-hint" id="liveHint"></span><span><span id="livePos"></span> · <span id="livePercent">0%</span></span></div>
+  <div class="live-line" id="liveStatus" dir="auto"></div>
+  <div class="live-line heard" id="liveHeard" dir="auto"></div>
+  <div class="live-line match" id="liveMatch" dir="auto"></div>
+</div>
 
 <div class="app-shell">
 <main>
@@ -59,16 +67,7 @@
           <option value="strict">Strict</option>
         </select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Microphone accent<small>Try another if words are missed</small></span>
-        <select id="recLang" aria-label="Arabic accent for the microphone">
-          <option value="ar-SA" selected>Saudi Arabia</option>
-          <option value="ar-EG">Egypt</option>
-          <option value="ar-AE">United Arab Emirates</option>
-          <option value="ar-KW">Kuwait</option>
-          <option value="ar-QA">Qatar</option>
-          <option value="ar-JO">Jordan</option>
-          <option value="ar-MA">Morocco</option>
-          <option value="ar-DZ">Algeria</option>
-        </select></div>
+        <select id="recLang" aria-label="Arabic accent for the microphone"><option value="ar-SA" selected>Saudi Arabia</option><option value="ar-EG">Egypt</option><option value="ar-AE">United Arab Emirates</option><option value="ar-KW">Kuwait</option><option value="ar-QA">Qatar</option><option value="ar-BH">Bahrain</option><option value="ar-OM">Oman</option><option value="ar-YE">Yemen</option><option value="ar-IQ">Iraq</option><option value="ar-JO">Jordan</option><option value="ar-LB">Lebanon</option><option value="ar-SY">Syria</option><option value="ar-PS">Palestine</option><option value="ar-LY">Libya</option><option value="ar-TN">Tunisia</option><option value="ar-DZ">Algeria</option><option value="ar-MA">Morocco</option><option value="ar">Arabic (general)</option></select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Recognition engine<small>Quran model: beta, on-device, no beeps. One-time download of 100 to 200 MB.</small></span>
         <select id="engineMode" aria-label="Recognition engine"><option value="google" selected>Google (fast)</option><option value="quran">Quran model (beta)</option></select></div>
       <label class="row switch"><span>On-device recognition<small>Faster, no network lag, when available</small></span><input type="checkbox" id="localToggle" checked></label>
@@ -220,7 +219,7 @@
     <div class="about">
       <img src="./icon-192.png" alt="">
       <h2>Nur-l-Qur'an</h2>
-      <div class="ver">Hifz Teacher · v4</div>
+      <div class="ver">Hifz Teacher · v5</div>
       <div class="group"><div class="row" data-picker tabindex="0" role="button"><span>Text size<small>Quran text everywhere</small></span><select id="textSize" aria-label="Text size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div></div>
       <p>Memorise with live recitation tracking, read the Qur'an, listen to complete recitations and explore the 99 Names of Allah.</p>
       <p>Recognition uses your device's Arabic speech engine and is a memorisation aid, not a Tajweed grader. A buzz can be a recognition error rather than a slip in your recitation. A qualified teacher remains the best source of correction.</p>
@@ -245,11 +244,31 @@
 </div>
 
 
+<div class="sheet-root" id="gateSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Before you start">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>Before you start</h3><button class="sheet-done" data-close type="button">Cancel</button></div>
+    <div class="about">
+      <h2 style="font-size:22px">Silence the beep</h2>
+      <p>Google's speech engine plays a short beep each time it starts listening. A website can't switch that off, so please do this first:</p>
+      <div class="group">
+        <div class="row"><span>1. Turn your Notification volume to zero<small>Or switch on Silent or Do Not Disturb</small></span></div>
+        <div class="row"><span>2. Keep vibration on<small>Alerts usually still buzz in Silent. Some phones block it in Do Not Disturb.</small></span></div>
+        <div class="row"><span>3. Hold the phone close and recite clearly</span></div>
+        <label class="row switch"><span>Don't remind me again</span><input type="checkbox" id="gateRemember"></label>
+      </div>
+      <button class="primary-btn" id="gateStart" type="button">I've done it. Start</button>
+      <button class="text-button" id="gateSkip" type="button" style="margin-top:6px">Start anyway</button>
+    </div>
+  </div>
+</div>
+
 <div id="rotateGuard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Turn your phone upright</div>
 
 <noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Hifz Teacher.</p></noscript>
-<script src="./names.js?v=14"></script>
-<script src="./matcher.js?v=14"></script>
-<script src="./script.js?v=14"></script>
+<script src="./names.js?v=15"></script>
+<script src="./matcher.js?v=15"></script>
+<script src="./script.js?v=15"></script>
 </body>
 </html>

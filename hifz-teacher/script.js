@@ -16,6 +16,8 @@ let audioSurah = null, audioPlaying = false, audioLoadGeneration = 0, audioSeeki
 const audioEl = $("surahAudio");
 let localReady = false, localFailed = false, speechStartAt = 0, gotResult = true, lastScrollAt = 0, currentPage = "hifzPage";
 const ICON_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let mqLoaded = false, lastReciter = null, gateOk = false;
+const MQ = new Map();
 const ICON_HOLD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
 
 const cache = {
@@ -32,7 +34,13 @@ async function getJson(url) {
     return j.data;
   } finally { clearTimeout(timer); }
 }
-function safeText(el, value) { if (el) el.textContent = value == null ? "" : String(value); }
+const MIRROR = { hifzStatus: "liveStatus", heardText: "liveHeard", heardFeedback: "liveMatch", listenState: "liveState", micHint: "liveHint", positionText: "livePos", hifzPercent: "livePercent" };
+function safeText(el, value) {
+  if (!el) return;
+  const t = value == null ? "" : String(value);
+  el.textContent = t;
+  const m = MIRROR[el.id]; if (m) { const mt = document.getElementById(m); if (mt) mt.textContent = t; }
+}
 function matchMode() { const s = $("matchMode"); return (s && s.value) || "balanced"; }
 
 /* ---------- navigation ---------- */
@@ -46,7 +54,7 @@ function setPage(id) {
   currentPage = id; document.body.dataset.page = id;
   safeText($("appbarTitle"), PAGE_TITLES[id]);
   if (id !== "hifzPage") stopListening();
-  if (id === "audioPage") probeReciters();
+  if (id === "audioPage") { probeReciters(); loadMp3Quran(); }
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 function goPage(id) {
@@ -199,7 +207,7 @@ function scrollToCurrentWord() {
     scrollFrame = 0;
     const el = wordEls[hifzCursor]; if (!el) return;
     const rect = el.getBoundingClientRect();
-    const stack = $("bottomStack"), topLimit = 110, bottomLimit = window.innerHeight - ((stack && stack.offsetHeight) || 150) - 44; /* clear of the dock and tab bar */
+    const stack = $("bottomStack"), bar = $("liveBar"), topLimit = (bar && document.body.classList.contains("is-listening") ? bar.getBoundingClientRect().bottom : 56) + 16, bottomLimit = window.innerHeight - ((stack && stack.offsetHeight) || 150) - 44; /* clear of the dock and tab bar */
     let delta = 0;
     if (rect.top < topLimit) delta = rect.top - topLimit; else if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
     if (Math.abs(delta) > 2) {
@@ -463,6 +471,7 @@ function startListening() {
   if (listening) { stopListening(); return; }
   if (!hifzWords.length) return;
   const useQuran = $("engineMode") && $("engineMode").value === "quran";
+  if (!useQuran && !gateOk && cache.get("gateOff") !== "1") { openSheet($("gateSheet")); return; }
   if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by this browser speech-recognition service. Reconnect and try again."); return; }
   audioEl.pause();
   const probe = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -569,11 +578,52 @@ function setPlaying(flag) {
   document.body.classList.toggle("is-playing", flag);
   if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
 }
+const STATIC_MQ = [["mq:static:akdr", "Ibrahim Al-Akdar", "https://server6.mp3quran.net/akdr/"]];
+function audioUrl(n, value) {
+  if (String(value).startsWith("mq:")) { const r = MQ.get(value); return r ? r.server + String(n).padStart(3, "0") + ".mp3" : ""; }
+  return "https://cdn.islamic.network/quran/audio-surah/128/" + encodeURIComponent(value) + "/" + Number(n) + ".mp3";
+}
+function reciterHas(value, n) {
+  if (!String(value).startsWith("mq:")) return true;
+  const r = MQ.get(value); return !!r && (!r.surahs || r.surahs.has(Number(n)));
+}
+/* The MP3Quran library adds 200+ more reciters (Hafs). Not every reciter has all 114 Surahs. */
+async function loadMp3Quran() {
+  if (mqLoaded) return; mqLoaded = true;
+  try {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    let r = await fetch("https://www.mp3quran.net/api/v3/reciters?language=eng&rewaya=1", { signal: ctl.signal });
+    clearTimeout(timer);
+    if (!r.ok) throw Error("HTTP " + r.status);
+    const data = await r.json();
+    const sel = $("audioReciter"), have = new Set([...sel.options].map(o => o.value)), items = [];
+    for (const rc of data.reciters || []) {
+      const moshaf = (rc.moshaf || []).filter(m => m.server && /^https:/.test(m.server));
+      for (const m of moshaf) {
+        const surahs = new Set(String(m.surah_list || "").split(",").map(Number).filter(Boolean));
+        if (!surahs.size) continue;
+        let label = String(rc.name || "").trim();
+        const kind = String(m.name || "").split(" - ").pop().trim();
+        if (moshaf.length > 1 && kind) label += " · " + kind;
+        if (surahs.size < 114) label += " (" + surahs.size + " Surahs)";
+        const value = "mq:" + rc.id + ":" + m.id;
+        MQ.set(value, { server: m.server.endsWith("/") ? m.server : m.server + "/", surahs });
+        items.push([value, label]);
+      }
+    }
+    items.sort((a, b) => a[1].localeCompare(b[1]));
+    items.forEach(([v, l]) => { if (!have.has(v)) { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.append(o); } });
+    const saved = cache.get("reciter");
+    if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+    if (items.length) safeText($("audioStatus"), items.length + " more reciters added. Open the reciter list and use search.");
+  } catch (e) { mqLoaded = false; console.warn("MP3Quran list unavailable", e); }
+}
 function buildReciters() {
   const sel = $("audioReciter");
   sel.replaceChildren(...RECITERS.map(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; return o; }));
+  STATIC_MQ.forEach(([v, name, server]) => { MQ.set(v, { server, surahs: null }); const o = document.createElement("option"); o.value = v; o.textContent = name; sel.append(o); });
   const saved = cache.get("reciter");
-  if (saved && RECITERS.some(r => r[0] === saved)) sel.value = saved;
+  if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
 }
 function buildEq() {
   const eq = $("audioEq"); if (!eq) return;
@@ -607,13 +657,20 @@ function updateMediaSession() {
     navigator.mediaSession.metadata = new MediaMetadata({ title: audioSurah.englishName + " • " + audioSurah.name, artist: sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "", album: "Nur-l-Qur'an", artwork: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }, { src: new URL("./icon-512.png", location.href).href, sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.setActionHandler("play", () => audioEl.play());
     navigator.mediaSession.setActionHandler("pause", () => audioEl.pause());
-    navigator.mediaSession.setActionHandler("previoustrack", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2));
+    navigator.mediaSession.setActionHandler("previoustrack", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2, -1));
     navigator.mediaSession.setActionHandler("nexttrack", () => playAudioIndex(audioSurah ? audioSurah.number : 0));
   } catch (_) {}
 }
 function formatTime(s) { if (!Number.isFinite(s)) return "0:00"; return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
-function audioUrl(n, edition) { return "https://cdn.islamic.network/quran/audio-surah/128/" + encodeURIComponent(edition) + "/" + Number(n) + ".mp3"; }
 async function loadAudioSurah(n, autoplay = false) {
+  const reciterValue = $("audioReciter").value;
+  if (!reciterHas(reciterValue, n)) {
+    const label = $("audioReciter").selectedOptions[0] ? $("audioReciter").selectedOptions[0].textContent.replace(/ \(\d+ Surahs\)$/, "") : "This reciter";
+    safeText($("audioStatus"), label + " has not recorded this Surah. Pick another Surah or reciter.");
+    if (lastReciter) $("audioReciter").value = lastReciter;
+    return;
+  }
+  lastReciter = reciterValue;
   stopSurahAudio();
   const generation = ++audioLoadGeneration;
   audioSurah = surahs.find(s => s.number === Number(n)); if (!audioSurah) return;
@@ -650,7 +707,12 @@ function renderPlaylist() {
 function playLoadedAudio() {
   audioEl.play().then(() => setPlaying(true)).catch(() => safeText($("audioStatus"), "Tap play again when the recording is ready."));
 }
-function playAudioIndex(i) { const n = Math.max(1, Math.min(114, i + 1)); $("audioSurah").value = String(n); loadAudioSurah(n, true); }
+function playAudioIndex(i, step = 1) {
+  let n = Math.max(1, Math.min(114, i + 1)), guard = 0;
+  const rv = $("audioReciter").value;
+  while (!reciterHas(rv, n) && guard++ < 114) { n += step; if (n < 1 || n > 114) { safeText($("audioStatus"), "No more Surahs from this reciter in that direction."); return; } }
+  $("audioSurah").value = String(n); loadAudioSurah(n, true);
+}
 function stopSurahAudio() {
   audioLoadGeneration++; audioEl.oncanplay = null; audioEl.pause(); audioEl.removeAttribute("src"); audioEl.load();
   setPlaying(false);
@@ -729,7 +791,7 @@ $("namesSearch").addEventListener("input", e => {
   renderNames(namesOfAllah.filter(n => [n.arabic, n.transliteration, n.meaning, n.info].some(v => String(v || "").toLowerCase().includes(q))));
 });
 $("audioPlay").addEventListener("click", toggleAudio);
-$("audioPrev").addEventListener("click", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2));
+$("audioPrev").addEventListener("click", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2, -1));
 $("audioNext").addEventListener("click", () => playAudioIndex(audioSurah ? audioSurah.number : 0));
 window.addEventListener("pagehide", () => { stopListening(); });
 document.addEventListener("visibilitychange", () => {
@@ -819,6 +881,9 @@ document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 if (typeof ResizeObserver !== "undefined" && $("bottomStack")) new ResizeObserver(() => document.documentElement.style.setProperty("--stack-h", $("bottomStack").offsetHeight + "px")).observe($("bottomStack"));
 wirePersistence();
+$("gateStart").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
+$("gateSkip").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
+if (typeof ResizeObserver !== "undefined" && $("liveBar")) new ResizeObserver(() => { const h = $("liveBar").offsetHeight; if (h) document.documentElement.style.setProperty("--live-h", (h + 14) + "px"); }).observe($("liveBar"));
 
 setupPwa();
 buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
