@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://cdn.islamic.network">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extras.css?v=11">
 </head>
 <body>
 <div class="app-shell">
@@ -59,6 +60,29 @@
       <button id="memorizeMode" class="mode-choice selected" type="button">Memorise (hide text)</button>
       <button id="followMode" class="mode-choice" type="button">Follow the text</button>
     </div>
+    <div class="settings-row">
+      <div class="field-group">
+        <label for="matchMode">Recognition strictness</label>
+        <select id="matchMode">
+          <option value="lenient">Forgiving — accepts similar-sounding letters</option>
+          <option value="balanced" selected>Balanced (recommended)</option>
+          <option value="strict">Strict — exact words only</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="recLang">Arabic accent for the microphone</label>
+        <select id="recLang">
+          <option value="ar-SA" selected>Saudi Arabia</option>
+          <option value="ar-EG">Egypt</option>
+          <option value="ar-AE">United Arab Emirates</option>
+          <option value="ar-KW">Kuwait</option>
+          <option value="ar-QA">Qatar</option>
+          <option value="ar-JO">Jordan</option>
+          <option value="ar-MA">Morocco</option>
+          <option value="ar-DZ">Algeria</option>
+        </select>
+      </div>
+    </div>
     <div class="toolbar-row">
       <label class="toggle-line"><input type="checkbox" id="hideText" checked> Hide Quran text</label>
       <label class="toggle-line"><input type="checkbox" id="vibrationToggle" checked> Vibration alerts</label>
@@ -71,7 +95,12 @@
       <button id="startHifz" class="primary-btn" type="button">🎙 Start continuous listening</button>
       <button id="stopHifz" class="secondary-btn" type="button" disabled>Pause</button>
     </div>
+    <div class="hifz-actions-secondary">
+      <button id="skipHifz" class="secondary-btn" type="button" disabled>Skip word ›</button>
+      <button id="restartHifz" class="secondary-btn" type="button">Start over</button>
+    </div>
     <div id="hifzStatus" class="status-line" role="status">Choose a Surah, then start when ready.</div>
+    <div id="micHint" class="mic-hint" role="status"></div>
     <div class="live-info">
       <div class="live-recognition">
         <small>Live recognition · what the mic hears</small>
@@ -104,12 +133,12 @@
       </div>
       <span class="live-pill" id="listenState">READY</span>
     </div>
-    <p class="subtle">Tracked across the whole Surah — keep going from ayah to ayah; you do not wait for a per-ayah “OK”.</p>
+    <p class="subtle">Tracked across the whole Surah — keep going from ayah to ayah; you do not wait for a per-ayah “OK”. Tap any word to move your place there.</p>
     <div id="hifzMushaf" class="mushaf hifz-mushaf" dir="rtl"></div>
   </div>
 
   <div class="notice">
-    Uses your browser’s Arabic speech recognition (best in Chrome). Listening is continuous across ayahs. A vibration means a possible mismatch — that can be a recognition error, not necessarily your recitation. This tool does not grade Tajweed. A qualified teacher remains the best source of correction.
+    Uses your browser’s Arabic speech recognition (best in Chrome). Listening is continuous across ayahs. A vibration means a possible mismatch — that can be a recognition error, not necessarily your recitation. If the microphone keeps missing a word you are sure of, use “Skip word” or tap the word. This tool does not grade Tajweed. A qualified teacher remains the best source of correction.
   </div>
 </section>
 
@@ -220,7 +249,8 @@
 </footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/gh/Readoneab25/Nur-l-Qur-an@a88ad6b6978413356557de7bd1d4d1aa014192a8/hifz-teacher/script.js"></script>
-<script src="./continuous-flow.js"></script>
+<script src="./names.js?v=11"></script>
+<script src="./matcher.js?v=11"></script>
+<script src="./script.js?v=11"></script>
 </body>
 </html>
