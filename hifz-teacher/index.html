@@ -3,75 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b3d3a">
-<meta name="description" content="Nur-l-Qur'an — practise continuous Hifz with live speech recognition across whole Surahs, read Quran, listen to recitations, explore 99 Names.">
-<title>Hifz Teacher • Nur-l-Qur'an</title>
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f2f5" media="(prefers-color-scheme: light)">
+<meta name="description" content="Nur-l-Qur'an — memorise with live recitation tracking, read the Qur'an, listen to full-Surah recitations and explore the 99 Names of Allah.">
+<title>Nur-l-Qur'an • Hifz Teacher</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hifz Teacher">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://api.alquran.cloud">
 <link rel="preconnect" href="https://cdn.islamic.network">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Scheherazade+New:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="extras.css?v=11">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Doto:wght@400;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=12">
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
 <div class="app-shell">
 <header class="topbar">
-  <a class="brand" href="#" aria-label="Nur-l-Qur'an home">
-    <span class="brand-mark">۞</span>
-    <span><strong>Nur-l-Qur'an</strong><small>Read · Listen · Memorise</small></span>
-  </a>
-  <div class="topbar-actions">
-    <span class="topbar-note">A peaceful place for your Quran journey</span>
-    <button id="appInstallBtn" class="install-btn" type="button" hidden>Install app</button>
-  </div>
+  <div class="brand"><span class="brand-dot"></span>Nur-l-Qur'an</div>
+  <button id="appInstallBtn" class="install-btn" type="button" hidden>Install</button>
 </header>
 
-<nav class="main-nav" aria-label="Main sections">
-  <button class="nav-btn active" data-page="hifzPage">🎙 <span>Hifz</span></button>
-  <button class="nav-btn" data-page="readPage">📖 <span>Read</span></button>
-  <button class="nav-btn" data-page="audioPage">♫ <span>Listen</span></button>
-  <button class="nav-btn" data-page="namesPage">✧ <span>Names</span></button>
-</nav>
-
 <main>
+<!-- HIFZ -->
 <section id="hifzPage" class="page active-page">
-  <div class="hero compact">
-    <span class="eyebrow">Your personal recitation companion</span>
-    <h1>Hifz Teacher</h1>
-    <p>Recite continuously across ayahs — no need to stop and wait after each verse. The app follows word by word and only marks possible mismatches.</p>
+  <div class="large-title">
+    <span class="label">Hifz Teacher</span>
+    <h1>Recite.<br>We follow.</h1>
+    <p>Say the Surah from memory. Each word lights up as you go, and a soft buzz marks a possible slip.</p>
   </div>
+  <div class="steps"><span><b>1</b>Pick a Surah</span><span><b>2</b>Tap start</span><span><b>3</b>Recite without pausing</span></div>
 
-  <div class="demo-strip" role="note">
-    <span><span class="step">1</span>Pick a Surah</span>
-    <span><span class="step">2</span>Tap <strong>Start listening</strong></span>
-    <span><span class="step">3</span>Recite continuously — no pause between ayahs</span>
-  </div>
-
-  <div class="panel selector-panel">
-    <div class="field-group">
-      <label for="hifzSurah">Choose a Surah</label>
-      <select id="hifzSurah"></select>
+  <div class="card">
+    <div class="group">
+      <label class="row"><span>Surah</span><select id="hifzSurah" aria-label="Surah"></select></label>
     </div>
-    <div class="mode-switch" role="group" aria-label="Recitation mode">
-      <button id="memorizeMode" class="mode-choice selected" type="button">Memorise (hide text)</button>
+    <div class="segmented" role="group" aria-label="Recitation mode">
+      <button id="memorizeMode" class="mode-choice selected" type="button">Memorise</button>
       <button id="followMode" class="mode-choice" type="button">Follow the text</button>
     </div>
-    <div class="settings-row">
-      <div class="field-group">
-        <label for="matchMode">Recognition strictness</label>
-        <select id="matchMode">
-          <option value="lenient">Forgiving — accepts similar-sounding letters</option>
-          <option value="balanced" selected>Balanced (recommended)</option>
-          <option value="strict">Strict — exact words only</option>
-        </select>
-      </div>
-      <div class="field-group">
-        <label for="recLang">Arabic accent for the microphone</label>
-        <select id="recLang">
+    <div class="group">
+      <label class="row"><span>Strictness<small>How closely words must match</small></span>
+        <select id="matchMode" aria-label="Recognition strictness">
+          <option value="lenient">Forgiving</option>
+          <option value="balanced" selected>Balanced</option>
+          <option value="strict">Strict</option>
+        </select></label>
+      <label class="row"><span>Microphone accent<small>Try another if words are missed</small></span>
+        <select id="recLang" aria-label="Arabic accent for the microphone">
           <option value="ar-SA" selected>Saudi Arabia</option>
           <option value="ar-EG">Egypt</option>
           <option value="ar-AE">United Arab Emirates</option>
@@ -80,177 +65,144 @@
           <option value="ar-JO">Jordan</option>
           <option value="ar-MA">Morocco</option>
           <option value="ar-DZ">Algeria</option>
-        </select>
-      </div>
+        </select></label>
+      <label class="row switch"><span>Hide the text</span><input type="checkbox" id="hideText" checked></label>
+      <label class="row switch"><span>Vibration alerts</span><input type="checkbox" id="vibrationToggle" checked></label>
+      <label class="row switch"><span>Follow my place</span><input type="checkbox" id="autoScroll" checked></label>
     </div>
-    <div class="toolbar-row">
-      <label class="toggle-line"><input type="checkbox" id="hideText" checked> Hide Quran text</label>
-      <label class="toggle-line"><input type="checkbox" id="vibrationToggle" checked> Vibration alerts</label>
-    </div>
-    <div class="toolbar-row">
-      <label class="toggle-line"><input type="checkbox" id="autoScroll" checked> Follow my place</label>
-      <button id="showHifzText" class="text-button" type="button">Reveal text</button>
-    </div>
-    <div class="hifz-actions">
-      <button id="startHifz" class="primary-btn" type="button">🎙 Start continuous listening</button>
+    <button id="startHifz" class="primary-btn" type="button">Start listening</button>
+    <div class="actions-row">
       <button id="stopHifz" class="secondary-btn" type="button" disabled>Pause</button>
-    </div>
-    <div class="hifz-actions-secondary">
-      <button id="skipHifz" class="secondary-btn" type="button" disabled>Skip word ›</button>
+      <button id="skipHifz" class="secondary-btn" type="button" disabled>Skip word</button>
       <button id="restartHifz" class="secondary-btn" type="button">Start over</button>
     </div>
     <div id="hifzStatus" class="status-line" role="status">Choose a Surah, then start when ready.</div>
     <div id="micHint" class="mic-hint" role="status"></div>
-    <div class="live-info">
-      <div class="live-recognition">
-        <small>Live recognition · what the mic hears</small>
+  </div>
+
+  <div class="card">
+    <div class="live-grid">
+      <div>
+        <small>Heard</small>
         <p id="heardText">Your recognised words will appear here.</p>
-        <div class="live-feedback">
-          <small>Words matched</small>
-          <p id="heardFeedback">Confirmed words appear here.</p>
-          <small>Next expected word</small>
-          <p id="expectedWordLine" dir="rtl">—</p>
-        </div>
+        <small>Matched</small>
+        <p id="heardFeedback">Confirmed words appear here.</p>
+        <small>Next word</small>
+        <p id="expectedWordLine" dir="rtl">—</p>
       </div>
-      <div class="live-stat">
-        <strong id="hifzPercent">0%</strong>
-        <small>Surah progress</small>
+      <div class="percent-wrap">
+        <div class="percent" id="hifzPercent">0%</div>
+        <small class="field-label">Progress</small>
       </div>
     </div>
     <div class="progress-track"><span id="hifzProgress"></span></div>
-    <div class="stat-row">
-      <span id="positionText">Ayah 1 · Word 1</span>
-      <span id="confirmedText">0 words confirmed</span>
-      <span id="alertText">0 alerts</span>
-    </div>
+    <div class="stat-row"><span id="positionText">Ayah 1 · Word 1</span><span id="confirmedText">0 words followed</span><span id="alertText">0 alerts</span></div>
   </div>
 
-  <div class="panel">
+  <div class="card">
     <div class="section-heading">
-      <div>
-        <span class="eyebrow">Live mushaf</span>
-        <h2 id="hifzTitle">Select a Surah</h2>
-      </div>
-      <span class="live-pill" id="listenState">READY</span>
+      <div><span class="label">Live mushaf</span><h2 id="hifzTitle">Select a Surah</h2></div>
+      <span class="live-pill" id="listenState">Ready</span>
     </div>
-    <p class="subtle">Tracked across the whole Surah — keep going from ayah to ayah; you do not wait for a per-ayah “OK”. Tap any word to move your place there.</p>
-    <div id="hifzMushaf" class="mushaf hifz-mushaf" dir="rtl"></div>
+    <p class="subtle">Keep going from ayah to ayah. Tap any word to move your place.</p>
+    <div id="hifzMushaf" class="mushaf" dir="rtl"></div>
+    <button id="showHifzText" class="text-button" type="button">Reveal text</button>
   </div>
-
-  <div class="notice">
-    Uses your browser’s Arabic speech recognition (best in Chrome). Listening is continuous across ayahs. A vibration means a possible mismatch — that can be a recognition error, not necessarily your recitation. If the microphone keeps missing a word you are sure of, use “Skip word” or tap the word. This tool does not grade Tajweed. A qualified teacher remains the best source of correction.
-  </div>
+  <p class="notice">Uses your browser’s Arabic speech recognition (best in Chrome) and needs an internet connection. A buzz can be a recognition error rather than a mistake in your recitation. This is a memorisation aid, not a Tajweed grader — a qualified teacher remains the best source of correction.</p>
 </section>
 
+<!-- READ -->
 <section id="readPage" class="page">
-  <div class="hero compact">
-    <span class="eyebrow">The Noble Qur’an</span>
-    <h1>Read Quran</h1>
-    <p>Uthmani Arabic text with English translation, powered by AlQuran.cloud.</p>
+  <div class="large-title">
+    <span class="label">The Noble Qur’an</span>
+    <h1>Read.</h1>
+    <p>Uthmani script with the Sahih International translation.</p>
   </div>
-  <div class="panel">
-    <div class="field-group">
-      <label for="readSurah">Select Surah</label>
-      <select id="readSurah"></select>
+  <div class="card">
+    <div class="group">
+      <label class="row"><span>Surah</span><select id="readSurah" aria-label="Surah"></select></label>
+      <label class="row switch"><span>English translation</span><input id="translationToggle" type="checkbox" checked></label>
+      <label class="row switch"><span>Larger Arabic</span><input id="readerLarge" type="checkbox"></label>
     </div>
-    <div class="toolbar-row">
-      <label class="toggle-line"><input id="translationToggle" type="checkbox" checked> Show English translation</label>
-      <label class="toggle-line"><input id="readerLarge" type="checkbox"> Larger Arabic text</label>
-    </div>
-    <div id="readerStatus" class="status-line">Loading Surahs…</div>
+    <div id="readerStatus" class="status-line" role="status">Loading Surahs…</div>
     <div class="section-heading">
-      <div>
-        <h2 id="readerTitle">Choose a Surah</h2>
-        <p id="readerMeta" class="subtle"></p>
-      </div>
-      <button id="readerTop" class="text-button" type="button">Back to top ↑</button>
+      <div><h2 id="readerTitle">Choose a Surah</h2><p id="readerMeta" class="subtle"></p></div>
+      <button id="readerTop" class="text-button" type="button">Top ↑</button>
     </div>
-    <div id="readerMushaf" class="mushaf reader-mushaf" dir="rtl"></div>
+    <div id="readerMushaf" class="mushaf" dir="rtl"></div>
   </div>
 </section>
 
+<!-- LISTEN -->
 <section id="audioPage" class="page">
-  <div class="hero compact">
-    <span class="eyebrow">Listen to the Qur’an</span>
-    <h1>Beautiful Recitations</h1>
-    <p>Full-Surah continuous recordings — no verse-by-verse stitching.</p>
+  <div class="large-title">
+    <span class="label">Recitations</span>
+    <h1>Listen.</h1>
+    <p>Complete Surahs from some of the most loved reciters.</p>
   </div>
-  <div class="panel audio-player-panel">
-    <div class="field-group">
-      <label for="audioSurah">Choose Surah</label>
-      <select id="audioSurah"></select>
+  <div class="card now-playing">
+    <span class="label">Now playing</span>
+    <h2 id="audioNowTitle">Choose a Surah</h2>
+    <p id="audioNowMeta">Ready when you are</p>
+    <div class="eq" id="audioEq" aria-hidden="true"></div>
+    <div class="audio-progress"><span id="audioProgress"></span></div>
+    <input id="audioSeek" class="audio-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek within the Surah">
+    <div class="audio-times"><span id="audioCurrentTime">0:00</span><span id="audioDuration">0:00</span></div>
+    <div class="player-controls">
+      <button id="audioPrev" class="round-control" type="button" aria-label="Previous Surah"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5.7v12.6a.9.9 0 0 1-1.4.7L9.7 12.7a.9.9 0 0 1 0-1.4L18.6 5a.9.9 0 0 1 1.4.7z"/></svg></button>
+      <button id="audioPlay" class="play-control" type="button" aria-label="Play"></button>
+      <button id="audioNext" class="round-control" type="button" aria-label="Next Surah"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5.7v12.6a.9.9 0 0 0 1.4.7l8.9-6.3a.9.9 0 0 0 0-1.4L5.4 5A.9.9 0 0 0 4 5.7z"/></svg></button>
     </div>
-    <div class="field-group">
-      <label for="audioReciter">Choose reciter</label>
-      <select id="audioReciter">
-        <option value="ar.alafasy">Mishary Rashid Alafasy</option>
-        <option value="ar.abdulbasitmurattal">Abdul Basit — Murattal</option>
-        <option value="ar.abdulbasitmujawwad">Abdul Basit — Mujawwad</option>
-        <option value="ar.ahmedsaber">Ahmed Saber</option>
-        <option value="ar.abdulazizazzahrani">Abdulaziz Al-Zahrani</option>
-      </select>
-    </div>
-    <div class="now-playing">
-      <span class="eyebrow">Now playing</span>
-      <h2 id="audioNowTitle">Choose a Surah</h2>
-      <p id="audioNowMeta">Ready when you are</p>
-      <div class="audio-progress"><span id="audioProgress"></span></div>
-      <input id="audioSeek" class="audio-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek within the Surah">
-      <div class="audio-times">
-        <span id="audioCurrentTime">0:00</span>
-        <span id="audioDuration">0:00</span>
-      </div>
-      <div class="player-controls">
-        <button id="audioPrev" class="round-control" type="button" aria-label="Previous Surah">|‹</button>
-        <button id="audioPlay" class="play-control" type="button" aria-label="Play">▶</button>
-        <button id="audioNext" class="round-control" type="button" aria-label="Next Surah">›|</button>
-      </div>
-      <div class="player-extra">
-        <label class="toggle-line"><input id="audioRepeat" type="checkbox"> Repeat this Surah</label>
-        <label class="toggle-line"><input id="audioAutoNext" type="checkbox" checked> Continue into next Surah</label>
-      </div>
-      <p class="audio-quality-note">Full-Surah recording · continuous recitation</p>
-      <audio id="surahAudio" preload="metadata"></audio>
-    </div>
-    <p id="audioStatus" class="status-line">Select a Surah and press play.</p>
+    <audio id="surahAudio" preload="metadata"></audio>
   </div>
-  <div class="panel">
-    <div class="section-heading">
-      <div>
-        <span class="eyebrow">Playlist</span>
-        <h2 id="playlistTitle">Nearby Surahs</h2>
-      </div>
-      <span class="live-pill">FULL SURAH</span>
+  <div class="card">
+    <div class="group">
+      <label class="row"><span>Surah</span><select id="audioSurah" aria-label="Surah"></select></label>
+      <label class="row"><span>Reciter</span><select id="audioReciter" aria-label="Reciter"></select></label>
+      <label class="row switch"><span>Repeat this Surah</span><input id="audioRepeat" type="checkbox"></label>
+      <label class="row switch"><span>Continue to the next Surah</span><input id="audioAutoNext" type="checkbox" checked></label>
     </div>
-    <div id="audioPlaylist" class="playlist"></div>
+    <p id="audioStatus" class="status-line" role="status">Select a Surah and press play.</p>
   </div>
-  <div class="notice">Audio is streamed from AlQuran.cloud / Islamic Network. An internet connection is required.</div>
+  <div class="card">
+    <div class="section-heading"><div><span class="label">Up next</span><h2 id="playlistTitle">Nearby Surahs</h2></div></div>
+    <div id="audioPlaylist"></div>
+  </div>
+  <p class="notice">Audio streams from the Islamic Network CDN and needs an internet connection.</p>
 </section>
 
+<!-- NAMES -->
 <section id="namesPage" class="page">
-  <div class="hero compact">
-    <span class="eyebrow">Asma ul Husna</span>
-    <h1>99 Names of Allah</h1>
-    <p>Arabic forms, transliterations and short meanings for reflection and learning.</p>
+  <div class="large-title">
+    <span class="label">Asma ul Husna</span>
+    <h1>99 Names.</h1>
+    <p>The beautiful Names of Allah, with short meanings for reflection.</p>
   </div>
-  <div class="panel">
-    <input id="namesSearch" class="search-input" type="search" placeholder="Search Arabic, transliteration or meaning…" aria-label="Search the Names of Allah">
+  <div class="card">
+    <input id="namesSearch" class="search-input" type="search" placeholder="Search Arabic, name or meaning" aria-label="Search the Names of Allah">
     <p id="namesCount" class="status-line">99 Names</p>
     <div id="namesGrid" class="names-grid"></div>
   </div>
-  <div class="notice">Short meanings are learning aids. For detailed study, consult reliable Islamic scholarship.</div>
+  <p class="notice">Short meanings are aids for learning. For deeper study, consult trusted scholarship.</p>
 </section>
 </main>
 
 <footer class="footer">
-  <div>نور القرآن · Made with care for the Ummah</div>
-  <div class="credit-line">Text &amp; audio via AlQuran.cloud · Speech recognition via the browser</div>
-  <div class="project-badge">Student project · Nur-l-Qur’an</div>
+  <div>نور القرآن · Nur-l-Qur'an</div>
+  <div>Text and audio via AlQuran.cloud</div>
 </footer>
 </div>
 
-<script src="./names.js?v=11"></script>
-<script src="./matcher.js?v=11"></script>
-<script src="./script.js?v=11"></script>
+<nav class="main-nav" aria-label="Sections">
+  <button class="nav-btn active" data-page="hifzPage" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Hifz</button>
+  <button class="nav-btn" data-page="readPage" type="button"><svg viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5.7 1.5 1.5z"/></svg>Read</button>
+  <button class="nav-btn" data-page="audioPage" type="button"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>Listen</button>
+  <button class="nav-btn" data-page="namesPage" type="button"><svg class="dots" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.7"/><circle cx="12" cy="6" r="1.7"/><circle cx="18" cy="6" r="1.7"/><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/><circle cx="6" cy="18" r="1.7"/><circle cx="12" cy="18" r="1.7"/><circle cx="18" cy="18" r="1.7"/></svg>Names</button>
+</nav>
+
+<noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Nur-l-Qur'an.</p></noscript>
+<script src="./names.js?v=12"></script>
+<script src="./matcher.js?v=12"></script>
+<script src="./script.js?v=12"></script>
 </body>
 </html>

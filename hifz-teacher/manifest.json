@@ -1,18 +1,14 @@
 {
-  "name": "Hifz Teacher • Nur-l-Qur'an",
+  "name": "Nur-l-Qur'an • Hifz Teacher",
   "short_name": "Hifz Teacher",
-  "description": "Read, listen to and memorise the Noble Quran.",
+  "description": "Memorise with live recitation tracking, read the Qur'an, listen to recitations and explore the 99 Names of Allah.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "orientation": "any",
-  "background_color": "#071f2b",
-  "theme_color": "#0b3d3a",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "en",
   "icons": [
     {
@@ -22,9 +18,5 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": [
-    "education",
-    "books",
-    "lifestyle"
-  ]
+  "categories": ["education", "books", "lifestyle"]
 }
