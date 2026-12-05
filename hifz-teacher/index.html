@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0e" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#d8d9de" media="(prefers-color-scheme: light)">
 <meta name="description" content="Nur-l-Qur'an — memorise with live recitation tracking, read the Qur'an, listen to full-Surah recitations and explore the 99 Names of Allah.">
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Doto:wght@400;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=13">
+<link rel="stylesheet" href="./style.css?v=14">
 </head>
 <body data-page="hifzPage">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -40,6 +40,8 @@
     <h1>Hifz.</h1>
     <p>Recite from memory. Words light up as you go, and a soft buzz marks a possible slip.</p>
   </div>
+
+  <div class="card tip" id="installTip" hidden><div><strong>Use it as a full app</strong><span>Full screen, no browser bar. In Chrome's menu choose Install app.</span></div><button class="secondary-btn" id="tipInstall" type="button">Install</button><button class="icon-btn" id="tipClose" type="button" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
   <div class="card">
     <div class="group">
@@ -67,6 +69,8 @@
           <option value="ar-MA">Morocco</option>
           <option value="ar-DZ">Algeria</option>
         </select></div>
+      <div class="row" data-picker tabindex="0" role="button"><span>Recognition engine<small>Quran model: beta, on-device, no beeps. One-time download of 100 to 200 MB.</small></span>
+        <select id="engineMode" aria-label="Recognition engine"><option value="google" selected>Google (fast)</option><option value="quran">Quran model (beta)</option></select></div>
       <label class="row switch"><span>On-device recognition<small>Faster, no network lag, when available</small></span><input type="checkbox" id="localToggle" checked></label>
       <label class="row switch"><span>Hide the text</span><input type="checkbox" id="hideText" checked></label>
       <label class="row switch"><span>Vibration alerts</span><input type="checkbox" id="vibrationToggle" checked></label>
@@ -159,6 +163,8 @@
     <div class="group">
       <div class="row" data-picker tabindex="0" role="button"><span>Surah</span><select id="audioSurah" aria-label="Surah"></select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Reciter</span><select id="audioReciter" aria-label="Reciter"></select></div>
+      <div class="row" data-picker tabindex="0" role="button"><span>Speed</span><select id="audioSpeed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
+      <div class="row" data-picker tabindex="0" role="button"><span>Sleep timer</span><select id="sleepTimer" aria-label="Sleep timer"><option value="0" selected>Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
       <label class="row switch"><span>Repeat this Surah</span><input id="audioRepeat" type="checkbox"></label>
       <label class="row switch"><span>Continue to the next Surah</span><input id="audioAutoNext" type="checkbox" checked></label>
     </div>
@@ -186,6 +192,7 @@
 </main>
 </div>
 
+<div class="bottom-stack" id="bottomStack">
 <!-- Hifz controls that stay on screen while the mushaf auto-scrolls -->
 <div class="dock" id="hifzDock">
   <div class="dock-main">
@@ -202,6 +209,29 @@
   <button class="nav-btn" data-page="audioPage" type="button"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>Listen</button>
   <button class="nav-btn" data-page="namesPage" type="button"><svg class="dots" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.7"/><circle cx="12" cy="6" r="1.7"/><circle cx="18" cy="6" r="1.7"/><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/><circle cx="6" cy="18" r="1.7"/><circle cx="12" cy="18" r="1.7"/><circle cx="18" cy="18" r="1.7"/></svg>Names</button>
 </nav>
+</div>
+
+<!-- about sheet -->
+<div class="sheet-root" id="aboutSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="About">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>About</h3><button class="sheet-done" data-close type="button">Done</button></div>
+    <div class="about">
+      <img src="./icon-192.png" alt="">
+      <h2>Nur-l-Qur'an</h2>
+      <div class="ver">Hifz Teacher · v4</div>
+      <div class="group"><div class="row" data-picker tabindex="0" role="button"><span>Text size<small>Quran text everywhere</small></span><select id="textSize" aria-label="Text size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div></div>
+      <p>Memorise with live recitation tracking, read the Qur'an, listen to complete recitations and explore the 99 Names of Allah.</p>
+      <p>Recognition uses your device's Arabic speech engine and is a memorisation aid, not a Tajweed grader. A buzz can be a recognition error rather than a slip in your recitation. A qualified teacher remains the best source of correction.</p>
+      <div class="group">
+        <button class="row" id="appInstallBtn" type="button" hidden><span>Install app</span></button>
+        <a class="row" href="https://wa.me/2349138907913" rel="noopener"><span>Send feedback</span></a>
+      </div>
+      <p style="text-align:center;font-size:12px">Text and audio via AlQuran.cloud and Islamic Network</p>
+    </div>
+  </div>
+</div>
 
 <!-- picker sheet -->
 <div class="sheet-root" id="pickerSheet" hidden>
@@ -214,32 +244,12 @@
   </div>
 </div>
 
-<!-- about sheet -->
-<div class="sheet-root" id="aboutSheet" hidden>
-  <div class="sheet-backdrop" data-close></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="About">
-    <div class="sheet-grab"></div>
-    <div class="sheet-head"><h3>About</h3><button class="sheet-done" data-close type="button">Done</button></div>
-    <div class="about">
-      <img src="./icon-192.png" alt="">
-      <h2>Nur-l-Qur'an</h2>
-      <div class="ver">Hifz Teacher · v3</div>
-      <p>Memorise with live recitation tracking, read the Qur'an, listen to complete recitations and explore the 99 Names of Allah.</p>
-      <p>Recognition uses your device's Arabic speech engine and is a memorisation aid, not a Tajweed grader. A buzz can be a recognition error rather than a slip in your recitation. A qualified teacher remains the best source of correction.</p>
-      <div class="group">
-        <button class="row" id="appInstallBtn" type="button" hidden><span>Install app</span></button>
-        <a class="row" href="https://wa.me/2349138907913" rel="noopener"><span>Send feedback</span></a>
-      </div>
-      <p style="text-align:center;font-size:12px">Text and audio via AlQuran.cloud and Islamic Network</p>
-    </div>
-  </div>
-</div>
 
 <div id="rotateGuard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Turn your phone upright</div>
 
 <noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Hifz Teacher.</p></noscript>
-<script src="./names.js?v=13"></script>
-<script src="./matcher.js?v=13"></script>
-<script src="./script.js?v=13"></script>
+<script src="./names.js?v=14"></script>
+<script src="./matcher.js?v=14"></script>
+<script src="./script.js?v=14"></script>
 </body>
 </html>

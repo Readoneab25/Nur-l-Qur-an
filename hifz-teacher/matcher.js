@@ -165,6 +165,25 @@
     return best;
   }
 
-  const api = { norm, skeleton, phonetic, prepWord, tokenize, wordLevel, align };
+  /* Where in the Surah does this heard phrase start? Used for rolling audio windows,
+     where the phrase can begin anywhere near the current position. */
+  function locate(rawTokens, words, cursor, mode) {
+    mode = mode || "balanced";
+    const tokens = rawTokens.slice(0, 6).map(prepToken);
+    if (!tokens.length) return cursor;
+    let best = cursor, bestScore = 0;
+    const lo = Math.max(0, cursor - 70), hi = Math.min(words.length - 1, cursor + 40);
+    for (let p = lo; p <= hi; p++) {
+      for (let t = 0; t < Math.min(3, tokens.length); t++) {
+        let run = 0;
+        while (t + run < tokens.length && p + run < words.length && run < 4 && wordLevel(tokens[t + run], words[p + run], mode) === 2) run++;
+        const score = run * 10 - t * 4 - Math.abs(p - cursor) * 0.02;
+        if (run >= 2 && score > bestScore) { bestScore = score; best = Math.max(0, p - t); }
+      }
+    }
+    return best;
+  }
+
+  const api = { norm, skeleton, phonetic, prepWord, tokenize, wordLevel, align, locate };
   if (typeof module === "object" && module.exports) module.exports = api; else root.HifzMatcher = api;
 })(typeof window !== "undefined" ? window : globalThis);

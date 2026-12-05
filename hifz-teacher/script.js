@@ -39,8 +39,7 @@ function matchMode() { const s = $("matchMode"); return (s && s.value) || "balan
 const PAGE_KEYS = { hifzPage: "hifz", readPage: "read", audioPage: "listen", namesPage: "names" };
 const PAGE_ORDER = ["hifzPage", "readPage", "audioPage", "namesPage"];
 const PAGE_TITLES = { hifzPage: "Hifz", readPage: "Read", audioPage: "Listen", namesPage: "Names" };
-function setPage(id, fromHash) {
-  if (id === currentPage && !fromHash) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+function setPage(id) {
   const dir = PAGE_ORDER.indexOf(id) >= PAGE_ORDER.indexOf(currentPage) ? "fwd" : "back";
   document.querySelectorAll(".page").forEach(p => { const on = p.id === id; p.classList.toggle("active-page", on); if (on) p.dataset.dir = dir; });
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === id));
@@ -48,18 +47,20 @@ function setPage(id, fromHash) {
   safeText($("appbarTitle"), PAGE_TITLES[id]);
   if (id !== "hifzPage") stopListening();
   if (id === "audioPage") probeReciters();
-  if (!fromHash) {
-    try { history.replaceState(null, "", "#" + PAGE_KEYS[id]); } catch (_) {}
-    if (typeof navigator.vibrate === "function" && $("vibrationToggle") && $("vibrationToggle").checked) { try { navigator.vibrate(6); } catch (_) {} }
-  }
   window.scrollTo({ top: 0, behavior: "auto" });
+}
+function goPage(id) {
+  if (id === currentPage) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (typeof navigator.vibrate === "function" && $("vibrationToggle") && $("vibrationToggle").checked) { try { navigator.vibrate(6); } catch (_) {} }
+  const key = PAGE_KEYS[id];
+  if (location.hash !== "#" + key) location.hash = key; else setPage(id);
 }
 function routeFromHash() {
   const key = location.hash.slice(1);
-  const id = Object.keys(PAGE_KEYS).find(k => PAGE_KEYS[k] === key);
-  if (id) setPage(id, true);
+  const id = Object.keys(PAGE_KEYS).find(k => PAGE_KEYS[k] === key) || "hifzPage";
+  if (id !== currentPage) setPage(id);
 }
-document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => setPage(b.dataset.page)));
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => goPage(b.dataset.page)));
 window.addEventListener("hashchange", routeFromHash);
 
 function option(s) { const o = document.createElement("option"); o.value = s.number; o.textContent = s.number + ". " + s.englishName + " — " + s.name; return o; }
@@ -97,10 +98,32 @@ async function getSurah(n, edition = "quran-uthmani") {
 }
 
 /* ---------- settings ---------- */
+const PERSIST_CHECKS = ["hideText", "vibrationToggle", "autoScroll", "localToggle", "translationToggle", "readerLarge", "audioRepeat", "audioAutoNext"];
+const PERSIST_SELECTS = ["matchMode", "recLang", "engineMode", "textSize", "audioSpeed"];
+function applyTextSize() { const v = { s: 0.88, m: 1, l: 1.18, xl: 1.4 }[$("textSize").value] || 1; document.documentElement.style.setProperty("--ms", v); }
+function applySpeed() { const r = Number($("audioSpeed").value) || 1; audioEl.defaultPlaybackRate = r; audioEl.playbackRate = r; }
 function restoreSettings() {
-  const mode = cache.get("matchMode"), lang = cache.get("recLang");
-  if (mode && $("matchMode")) $("matchMode").value = mode;
-  if (lang && $("recLang")) $("recLang").value = lang;
+  PERSIST_SELECTS.forEach(id => { const v = cache.get("opt-" + id), el = $(id); if (v && el && el.options && [...el.options].some(o => o.value === v)) el.value = v; });
+  PERSIST_CHECKS.forEach(id => { const v = cache.get("opt-" + id), el = $(id); if (v !== null && el) el.checked = v === "1"; });
+  document.body.classList.toggle("large-arabic", $("readerLarge").checked);
+  $("memorizeMode").classList.toggle("selected", $("hideText").checked);
+  $("followMode").classList.toggle("selected", !$("hideText").checked);
+  applyTextSize(); applySpeed();
+}
+function wirePersistence() {
+  PERSIST_SELECTS.forEach(id => $(id).addEventListener("change", () => cache.set("opt-" + id, $(id).value)));
+  PERSIST_CHECKS.forEach(id => $(id).addEventListener("change", () => cache.set("opt-" + id, $(id).checked ? "1" : "0")));
+  $("textSize").addEventListener("change", applyTextSize);
+  $("audioSpeed").addEventListener("change", applySpeed);
+  $("sleepTimer").addEventListener("change", setSleep);
+}
+let sleepTimeout = 0;
+function setSleep() {
+  clearTimeout(sleepTimeout);
+  const min = Number($("sleepTimer").value);
+  if (!min) return;
+  sleepTimeout = setTimeout(() => { audioEl.pause(); $("sleepTimer").value = "0"; safeText($("audioStatus"), "Sleep timer ended. Playback paused."); }, min * 60000);
+  safeText($("audioStatus"), "Sleep timer set for " + min + " minutes.");
 }
 
 /* ---------- hifz: word map & rendering ---------- */
@@ -130,6 +153,8 @@ async function openHifzSurah(n) {
   try {
     currentHifz = await getSurah(n);
     makeWordMap(); resetProgress();
+    const saved = Number(cache.get("progress-" + n));
+    if (saved > 0 && saved < hifzWords.length) { hifzCursor = saved; for (let i = 0; i < saved; i++) confirmedWords.add(i); seg.startCursor = saved; }
     safeText($("hifzTitle"), currentHifz.englishName + " • " + currentHifz.name);
     renderHifz(); updateHifzProgress();
     safeText($("hifzStatus"), "Surah loaded. Start continuous listening when ready.");
@@ -174,7 +199,7 @@ function scrollToCurrentWord() {
     scrollFrame = 0;
     const el = wordEls[hifzCursor]; if (!el) return;
     const rect = el.getBoundingClientRect();
-    const topLimit = 110, bottomLimit = window.innerHeight - 250; /* clear of the dock and tab bar */
+    const stack = $("bottomStack"), topLimit = 110, bottomLimit = window.innerHeight - ((stack && stack.offsetHeight) || 150) - 44; /* clear of the dock and tab bar */
     let delta = 0;
     if (rect.top < topLimit) delta = rect.top - topLimit; else if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
     if (Math.abs(delta) > 2) {
@@ -198,6 +223,7 @@ function syncDock() {
 }
 function updateHifzProgress() {
   showExpectedWord(); syncDock();
+  if (currentHifz) cache.set("progress-" + currentHifz.number, String(hifzCursor));
   const total = hifzWords.length, pct = total ? Math.round(hifzCursor / total * 100) : 0;
   safeText($("hifzPercent"), pct + "%");
   $("hifzProgress").style.width = pct + "%";
@@ -306,7 +332,7 @@ function skipWord() {
 }
 function restartSurah() {
   const was = listening;
-  resetProgress(); paintAll(); updateHifzProgress();
+  resetProgress(); if (currentHifz) cache.set("progress-" + currentHifz.number, "0"); paintAll(); updateHifzProgress();
   safeText($("heardText"), "Your recognised words will appear here.");
   safeText($("heardFeedback"), "Confirmed words appear here.");
   safeText($("hifzStatus"), was ? "Started over. Keep reciting." : "Started over. Start listening when ready.");
@@ -396,6 +422,34 @@ function respawn() {
     setTimeout(() => { if (listening && recognition === rec) respawn(); }, 400);
   }
 }
+let localEngine = null;
+function handleLocalText(text) {
+  if (!listening || hifzCursor >= hifzWords.length) return;
+  const tokens = M.tokenize(text); if (!tokens.length) return;
+  const mode = matchMode(), start = M.locate(tokens, hifzWords, hifzCursor, mode);
+  const m = M.align(tokens, hifzWords, start, mode); m.text = text; m.tokens = tokens;
+  safeText($("heardText"), text);
+  if (m.matched.length) { applyAlignment(m, true); if (m.leftover >= 3) registerMismatch(m); else mismatchStreak = 0; }
+  else registerMismatch(m);
+}
+function engineFailed(e) {
+  console.warn("Quran engine failed", e);
+  stopListening();
+  if ($("engineMode")) { $("engineMode").value = "google"; cache.set("opt-engineMode", "google"); }
+  safeText($("hifzStatus"), "The Quran engine could not start (" + ((e && e.message) || "unknown error") + "). Switched back to Google recognition.");
+}
+async function startLocalEngine() {
+  try {
+    const mod = await import("./engine.js");
+    if (!listening) return;
+    localEngine = mod.start({
+      onText: handleLocalText,
+      onStatus: t => showHint(t),
+      onReady: () => { showHint("Quran engine is listening. Recite.", 3000); safeText($("listenState"), "LISTENING"); },
+      onError: engineFailed
+    });
+  } catch (e) { engineFailed(e); }
+}
 async function holdScreen() {
   try {
     if ("wakeLock" in navigator && !wakeLock) {
@@ -408,10 +462,11 @@ function releaseScreen() { try { if (wakeLock) wakeLock.release(); } catch (_) {
 function startListening() {
   if (listening) { stopListening(); return; }
   if (!hifzWords.length) return;
-  if (!navigator.onLine) { safeText($("hifzStatus"), "Internet is required by this browser speech-recognition service. Reconnect and try again."); return; }
+  const useQuran = $("engineMode") && $("engineMode").value === "quran";
+  if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by this browser speech-recognition service. Reconnect and try again."); return; }
   audioEl.pause();
   const probe = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!probe) { safeText($("hifzStatus"), "Your browser does not support speech recognition. Use a recent Chrome-based browser."); return; }
+  if (!useQuran && !probe) { safeText($("hifzStatus"), "Your browser does not support speech recognition. Use a recent Chrome-based browser."); return; }
   recognitionGeneration++; lastFinalIndex = -1; mismatchStreak = 0; restartFailures = 0; networkErrors = 0;
   seg = { index: -1, startCursor: hifzCursor };
   listening = true; $("startHifz").disabled = true; $("stopHifz").disabled = false;
@@ -420,6 +475,7 @@ function startListening() {
   safeText($("listenState"), "STARTING");
   safeText($("hifzStatus"), navigator.vibrate ? "Listening continuously. Recite naturally; a short vibration marks a possible mismatch." : "Listening continuously. This browser does not expose phone vibration; mismatch feedback will be shown on screen.");
   lastActivity = Date.now();
+  if (useQuran) { holdScreen(); startLocalEngine(); return; }
   const rec = makeSpeech(); recognition = rec;
   try { rec.start(); }
   catch (_) { stopListening(); safeText($("hifzStatus"), "Could not start the microphone. Check permission."); return; }
@@ -434,6 +490,7 @@ function stopListening() {
   clearInterval(watchdog); watchdog = 0;
   const old = recognition; recognition = null;
   if (old) { old.onend = null; old.onresult = null; old.onerror = null; try { old.abort(); } catch (_) {} }
+  if (localEngine) { try { localEngine.stop(); } catch (_) {} localEngine = null; }
   releaseScreen();
   document.body.classList.remove("is-listening");
   if ($("startHifz")) $("startHifz").disabled = false;
@@ -575,6 +632,7 @@ async function loadAudioSurah(n, autoplay = false) {
     if (autoplay) { started = true; playLoadedAudio(); }
   };
   audioEl.src = audioUrl(n, $("audioReciter").value);
+  applySpeed();
   audioEl.load();
 }
 function renderPlaylist() {
@@ -642,10 +700,10 @@ $("hifzSurah").addEventListener("change", e => { cache.set("sel-hifzSurah", e.ta
 $("readSurah").addEventListener("change", e => { cache.set("sel-readSurah", e.target.value); openReaderSurah(e.target.value); });
 $("audioSurah").addEventListener("change", e => { cache.set("sel-audioSurah", e.target.value); loadAudioSurah(e.target.value); });
 $("audioReciter").addEventListener("change", () => { cache.set("reciter", $("audioReciter").value); if (audioSurah) { const resume = !audioEl.paused; loadAudioSurah(audioSurah.number, resume); } });
-$("memorizeMode").addEventListener("click", () => { $("memorizeMode").classList.add("selected"); $("followMode").classList.remove("selected"); $("hideText").checked = true; paintAll(); });
-$("followMode").addEventListener("click", () => { $("followMode").classList.add("selected"); $("memorizeMode").classList.remove("selected"); $("hideText").checked = false; paintAll(); });
-$("hideText").addEventListener("change", paintAll);
-$("showHifzText").addEventListener("click", () => { $("hideText").checked = !$("hideText").checked; $("showHifzText").textContent = $("hideText").checked ? "Reveal text" : "Hide text again"; paintAll(); });
+$("memorizeMode").addEventListener("click", () => { $("memorizeMode").classList.add("selected"); $("followMode").classList.remove("selected"); $("hideText").checked = true; cache.set("opt-hideText", "1"); paintAll(); });
+$("followMode").addEventListener("click", () => { $("followMode").classList.add("selected"); $("memorizeMode").classList.remove("selected"); $("hideText").checked = false; cache.set("opt-hideText", "0"); paintAll(); });
+$("hideText").addEventListener("change", () => { $("memorizeMode").classList.toggle("selected", $("hideText").checked); $("followMode").classList.toggle("selected", !$("hideText").checked); paintAll(); });
+$("showHifzText").addEventListener("click", () => { $("hideText").checked = !$("hideText").checked; cache.set("opt-hideText", $("hideText").checked ? "1" : "0"); $("showHifzText").textContent = $("hideText").checked ? "Reveal text" : "Hide text again"; paintAll(); });
 $("startHifz").addEventListener("click", startListening);
 $("stopHifz").addEventListener("click", stopListening);
 if ($("skipHifz")) $("skipHifz").addEventListener("click", skipWord);
@@ -687,15 +745,20 @@ function setupPwa() {
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded && !listening) { reloaded = true; location.reload(); } });
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Offline shell registration failed", err)));
   }
-  const button = $("appInstallBtn"); if (!button) return;
   const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-  if (standalone) { button.hidden = true; return; }
-  window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); deferredInstallPrompt = event; button.hidden = false; });
-  button.addEventListener("click", async () => {
-    if (!deferredInstallPrompt) { safeText($("hifzStatus"), "To install, open Chrome's menu and choose Add to Home screen or Install app."); return; }
-    deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; button.hidden = true;
-  });
-  window.addEventListener("appinstalled", () => { button.hidden = true; deferredInstallPrompt = null; });
+  const button = $("appInstallBtn"), tip = $("installTip");
+  if (standalone) { if (button) button.hidden = true; return; }
+  const askInstall = async () => {
+    if (!deferredInstallPrompt) { safeText($("hifzStatus"), "To install: open Chrome's menu, then choose Install app."); return; }
+    deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null;
+    if (button) button.hidden = true; if (tip) tip.hidden = true;
+  };
+  if (tip && cache.get("tipDismissed") !== "1") tip.hidden = false;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstallPrompt = e; if (button) button.hidden = false; });
+  if (button) button.addEventListener("click", askInstall);
+  if ($("tipInstall")) $("tipInstall").addEventListener("click", askInstall);
+  if ($("tipClose")) $("tipClose").addEventListener("click", () => { tip.hidden = true; cache.set("tipDismissed", "1"); });
+  window.addEventListener("appinstalled", () => { if (button) button.hidden = true; if (tip) tip.hidden = true; deferredInstallPrompt = null; });
 }
 /* ---------- app-style pickers, sheets and shell ---------- */
 const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -752,6 +815,10 @@ $("localToggle").addEventListener("change", () => { if ($("localToggle").checked
 window.addEventListener("scroll", () => document.body.classList.toggle("scrolled", window.scrollY > 70), { passive: true });
 try { if (typeof screen !== "undefined" && screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (_) {}
 setTimeout(() => document.body.classList.add("ready"), 7000);
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+if (typeof ResizeObserver !== "undefined" && $("bottomStack")) new ResizeObserver(() => document.documentElement.style.setProperty("--stack-h", $("bottomStack").offsetHeight + "px")).observe($("bottomStack"));
+wirePersistence();
 
 setupPwa();
 buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
