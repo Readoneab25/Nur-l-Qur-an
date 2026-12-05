@@ -1,6 +1,6 @@
-:root{color-scheme:dark light;--bg:#000;--text:#f5f5f7;--muted:rgba(245,245,247,.64);--faint:rgba(245,245,247,.4);--glass:rgba(24,24,27,.66);--fill:rgba(255,255,255,.07);--line:rgba(255,255,255,.11);--accent:#ff2f2f;--accent-soft:rgba(255,47,47,.38);--dot:rgba(255,255,255,.085);
+:root{color-scheme:dark light;--bg:#0b0b0e;--text:#e9e9ee;--muted:rgba(233,233,238,.62);--faint:rgba(233,233,238,.38);--glass:rgba(27,27,32,.74);--fill:rgba(255,255,255,.055);--line:rgba(255,255,255,.085);--btn:#e4e4ea;--btn-text:#0b0b0e;--accent:#f2403a;--accent-soft:rgba(242,64,58,.34);--dot:rgba(255,255,255,.06);
 --sans:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;--dotfont:"Doto","Space Mono",ui-monospace,monospace;--mono:"Space Mono",ui-monospace,Menlo,monospace;--ar:"Amiri Quran","Scheherazade New","Amiri",serif}
-@media(prefers-color-scheme:light){:root{--bg:#f2f2f5;--text:#0b0b0d;--muted:rgba(11,11,13,.64);--faint:rgba(11,11,13,.42);--glass:rgba(255,255,255,.78);--fill:rgba(0,0,0,.05);--line:rgba(0,0,0,.09);--accent:#d71921;--accent-soft:rgba(215,25,33,.3);--dot:rgba(0,0,0,.075)}}
+@media(prefers-color-scheme:light){:root{--bg:#d8d9de;--text:#15151a;--muted:rgba(21,21,26,.64);--faint:rgba(21,21,26,.42);--glass:rgba(236,236,240,.78);--fill:rgba(0,0,0,.055);--line:rgba(0,0,0,.09);--btn:#1a1a1f;--btn-text:#ececf0;--accent:#d3322d;--accent-soft:rgba(211,50,45,.26);--dot:rgba(0,0,0,.07)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
@@ -20,7 +20,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-grad
 .hero h1{margin:14px 0 6px;font:700 clamp(56px,17vw,92px)/.92 var(--dotfont);letter-spacing:-.01em}
 .ar{margin:6px 0 14px;font:400 34px/1.5 var(--ar);color:var(--muted)}
 .lead{margin:0 0 24px;color:var(--muted);max-width:38ch}
-.cta{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 30px;border-radius:999px;background:var(--text);color:var(--bg);font-weight:700;text-decoration:none;transition:transform .15s}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 30px;border-radius:999px;background:var(--btn);color:var(--btn-text);font-weight:700;text-decoration:none;transition:transform .15s}
 .cta:active{transform:scale(.97)}
 .card{border-radius:28px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%)}
 .quote{padding:22px;margin:0 0 14px}
