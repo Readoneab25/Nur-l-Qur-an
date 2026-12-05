@@ -14,6 +14,9 @@ let restartFailures = 0, networkErrors = 0, lastActivity = 0, watchdog = 0, wake
 let lastAlertCursor = -1, sameWordAlerts = 0, hintTimer = 0;
 let audioSurah = null, audioPlaying = false, audioLoadGeneration = 0, audioSeeking = false, audioIndex = 0;
 const audioEl = $("surahAudio");
+let localReady = false, localFailed = false, speechStartAt = 0, gotResult = true, lastScrollAt = 0, currentPage = "hifzPage";
+const ICON_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const ICON_HOLD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
 
 const cache = {
   get(k) { try { return localStorage.getItem("nurquran:" + k); } catch (_) { return null; } },
@@ -34,12 +37,21 @@ function matchMode() { const s = $("matchMode"); return (s && s.value) || "balan
 
 /* ---------- navigation ---------- */
 const PAGE_KEYS = { hifzPage: "hifz", readPage: "read", audioPage: "listen", namesPage: "names" };
+const PAGE_ORDER = ["hifzPage", "readPage", "audioPage", "namesPage"];
+const PAGE_TITLES = { hifzPage: "Hifz", readPage: "Read", audioPage: "Listen", namesPage: "Names" };
 function setPage(id, fromHash) {
-  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active-page", p.id === id));
+  if (id === currentPage && !fromHash) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  const dir = PAGE_ORDER.indexOf(id) >= PAGE_ORDER.indexOf(currentPage) ? "fwd" : "back";
+  document.querySelectorAll(".page").forEach(p => { const on = p.id === id; p.classList.toggle("active-page", on); if (on) p.dataset.dir = dir; });
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === id));
+  currentPage = id; document.body.dataset.page = id;
+  safeText($("appbarTitle"), PAGE_TITLES[id]);
   if (id !== "hifzPage") stopListening();
   if (id === "audioPage") probeReciters();
-  if (!fromHash) { try { history.replaceState(null, "", "#" + PAGE_KEYS[id]); } catch (_) {} }
+  if (!fromHash) {
+    try { history.replaceState(null, "", "#" + PAGE_KEYS[id]); } catch (_) {}
+    if (typeof navigator.vibrate === "function" && $("vibrationToggle") && $("vibrationToggle").checked) { try { navigator.vibrate(6); } catch (_) {} }
+  }
   window.scrollTo({ top: 0, behavior: "auto" });
 }
 function routeFromHash() {
@@ -74,7 +86,7 @@ async function init() {
     safeText($("readerStatus"), "Could not load the Surah catalogue. Check your connection and reload.");
     safeText($("hifzStatus"), "Could not load Surahs. Please check your connection.");
     renderNames(namesOfAllah);
-  }
+  } finally { document.body.classList.add("ready"); }
 }
 async function getSurah(n, edition = "quran-uthmani") {
   const key = "surah-" + n + "-" + edition, saved = cache.get(key);
@@ -155,22 +167,37 @@ function paintWord(i) {
   if (el.textContent !== text) el.textContent = text;
 }
 function paintRange(lo, hi) { for (let i = Math.max(0, lo); i <= Math.min(hi, hifzWords.length - 1); i++) paintWord(i); scrollToCurrentWord(); }
-function paintAll() { for (let i = 0; i < hifzWords.length; i++) paintWord(i); scrollToCurrentWord(); }
+function paintAll() { for (let i = 0; i < hifzWords.length; i++) paintWord(i); scrollToCurrentWord(); syncDock(); }
 function scrollToCurrentWord() {
   if (!$("autoScroll").checked || !listening || scrollFrame) return;
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = 0;
     const el = wordEls[hifzCursor]; if (!el) return;
     const rect = el.getBoundingClientRect();
-    const topLimit = 110;
-    const bottomLimit = window.innerHeight - 170;
+    const topLimit = 110, bottomLimit = window.innerHeight - 250; /* clear of the dock and tab bar */
     let delta = 0;
     if (rect.top < topLimit) delta = rect.top - topLimit; else if (rect.bottom > bottomLimit) delta = rect.bottom - bottomLimit;
-    if (Math.abs(delta) > 2) window.scrollBy({ top: delta, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (Math.abs(delta) > 2) {
+      const now = Date.now(), calm = !window.matchMedia("(prefers-reduced-motion: reduce)").matches && now - lastScrollAt > 900;
+      lastScrollAt = now;
+      window.scrollBy({ top: delta, behavior: calm ? "smooth" : "auto" });
+    }
   });
 }
+function syncDock() {
+  const total = hifzWords.length, w = hifzWords[hifzCursor];
+  const word = $("dockWord"), toggle = $("dockToggle");
+  if (!word || !toggle) return;
+  safeText(word, w ? ($("hideText").checked ? "•••" : w.text) : "—");
+  safeText($("dockPos"), total ? (w ? "Ayah " + w.ayahNumber + " · " + Math.round(hifzCursor / total * 100) + "%" : "Complete") : "");
+  safeText($("dockState"), listening ? "Listening" : (hifzCursor > 0 && hifzCursor < total ? "Paused" : (total && hifzCursor >= total ? "Done" : "Ready")));
+  toggle.innerHTML = listening ? ICON_HOLD : ICON_MIC;
+  toggle.setAttribute("aria-label", listening ? "Pause listening" : "Start listening");
+  $("dockSkip").disabled = !listening;
+  safeText($("startHifz"), hifzCursor > 0 && hifzCursor < total ? "Continue listening" : "Start listening");
+}
 function updateHifzProgress() {
-  showExpectedWord();
+  showExpectedWord(); syncDock();
   const total = hifzWords.length, pct = total ? Math.round(hifzCursor / total * 100) : 0;
   safeText($("hifzPercent"), pct + "%");
   $("hifzProgress").style.width = pct + "%";
@@ -297,16 +324,18 @@ function makeSpeech() {
   if (!SR) return null;
   const rec = new SR();
   rec.lang = ($("recLang") && $("recLang").value) || "ar-SA";
-  rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3;
+  if (localReady && !localFailed && $("localToggle") && $("localToggle").checked) { try { rec.processLocally = true; } catch (_) {} }
   const alive = () => listening && recognition === rec;
   rec.onstart = () => { if (!alive()) return; lastActivity = Date.now(); lastFinalIndex = -1; seg = { index: -1, startCursor: hifzCursor }; restartFailures = 0; safeText($("listenState"), "LISTENING"); };
   rec.onaudiostart = () => { if (alive()) { lastActivity = Date.now(); showHint("Microphone is on. Recite when ready."); } };
-  rec.onspeechstart = () => { if (alive()) { lastActivity = Date.now(); showHint("Hearing you…"); } };
+  rec.onspeechstart = () => { if (alive()) { lastActivity = Date.now(); speechStartAt = Date.now(); gotResult = false; showHint("Hearing you…"); } };
   rec.onspeechend = () => { if (alive()) lastActivity = Date.now(); };
   rec.onnomatch = () => { if (alive()) { lastActivity = Date.now(); showHint("The service heard sound but could not match words. Try speaking a little slower and closer to the mic.", 6000); } };
   rec.onresult = e => {
     if (!alive()) return;
     lastActivity = Date.now(); networkErrors = 0;
+    if (!gotResult && speechStartAt) { gotResult = true; if (Date.now() - speechStartAt > 2500) showHint("Slow connection: following may lag behind.", 4000); }
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const result = e.results[i];
       const alts = Array.from(result).map(x => x.transcript).filter(Boolean);
@@ -320,6 +349,7 @@ function makeSpeech() {
     lastActivity = Date.now();
     const err = e.error;
     if (err === "no-speech" || err === "aborted") return;
+    if ((err === "language-not-supported" || err === "service-not-allowed") && localReady && !localFailed) { localFailed = true; showHint("On-device engine unavailable. Using online recognition.", 4000); return; }
     if (err === "network") {
       networkErrors++;
       if (networkErrors <= 3) { showHint("Connection hiccup — reconnecting…", 3000); return; }
@@ -340,6 +370,17 @@ function makeSpeech() {
     setTimeout(() => { if (listening && recognition === rec && gen === recognitionGeneration) respawn(); }, 120);
   };
   return rec;
+}
+async function refreshLocal() {
+  localReady = false; localFailed = false;
+  try {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || typeof SR.available !== "function") return;
+    const opts = { langs: [($("recLang") && $("recLang").value) || "ar-SA"], processLocally: true };
+    const st = await SR.available(opts);
+    if (st === "available") localReady = true;
+    else if (st === "downloadable" && typeof SR.install === "function") SR.install(opts).then(ok => { if (ok) localReady = true; }).catch(() => {});
+  } catch (_) {}
 }
 function respawn() {
   if (!listening) return;
@@ -375,7 +416,7 @@ function startListening() {
   seg = { index: -1, startCursor: hifzCursor };
   listening = true; $("startHifz").disabled = true; $("stopHifz").disabled = false;
   if ($("skipHifz")) $("skipHifz").disabled = false;
-  document.body.classList.add("is-listening");
+  document.body.classList.add("is-listening"); syncDock();
   safeText($("listenState"), "STARTING");
   safeText($("hifzStatus"), navigator.vibrate ? "Listening continuously. Recite naturally; a short vibration marks a possible mismatch." : "Listening continuously. This browser does not expose phone vibration; mismatch feedback will be shown on screen.");
   lastActivity = Date.now();
@@ -400,6 +441,7 @@ function stopListening() {
   if ($("skipHifz")) $("skipHifz").disabled = true;
   showHint("");
   if ($("listenState")) safeText($("listenState"), "PAUSED");
+  syncDock();
 }
 
 /* ---------- reader ---------- */
@@ -505,7 +547,7 @@ function updateMediaSession() {
   if (!("mediaSession" in navigator) || !audioSurah || typeof MediaMetadata === "undefined") return;
   try {
     const sel = $("audioReciter");
-    navigator.mediaSession.metadata = new MediaMetadata({ title: audioSurah.englishName + " • " + audioSurah.name, artist: sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "", album: "Nur-l-Qur'an" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: audioSurah.englishName + " • " + audioSurah.name, artist: sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "", album: "Nur-l-Qur'an", artwork: [{ src: new URL("./icon-192.png", location.href).href, sizes: "192x192", type: "image/png" }, { src: new URL("./icon-512.png", location.href).href, sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.setActionHandler("play", () => audioEl.play());
     navigator.mediaSession.setActionHandler("pause", () => audioEl.pause());
     navigator.mediaSession.setActionHandler("previoustrack", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2));
@@ -524,7 +566,7 @@ async function loadAudioSurah(n, autoplay = false) {
   safeText($("audioNowMeta"), $("audioReciter").selectedOptions[0] ? $("audioReciter").selectedOptions[0].textContent : "Complete Surah");
   safeText($("playlistTitle"), "Nearby Surahs");
   safeText($("audioCurrentTime"), "0:00"); safeText($("audioDuration"), "0:00");
-  $("audioSeek").value = "0"; $("audioProgress").style.width = "0%";
+  $("audioSeek").value = "0"; $("audioSeek").style.setProperty("--p", "0%");
   renderPlaylist(); updateMediaSession();
   let started = false;
   audioEl.oncanplay = () => {
@@ -562,7 +604,7 @@ function toggleAudio() {
 audioEl.addEventListener("timeupdate", () => {
   if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
   const p = audioEl.currentTime / audioEl.duration;
-  $("audioProgress").style.width = (p * 100) + "%";
+  $("audioSeek").style.setProperty("--p", (p * 100) + "%");
   safeText($("audioCurrentTime"), formatTime(audioEl.currentTime)); safeText($("audioDuration"), formatTime(audioEl.duration));
   if (!audioSeeking) $("audioSeek").value = String(Math.round(p * 1000));
 });
@@ -570,7 +612,7 @@ $("audioSeek").addEventListener("pointerdown", () => audioSeeking = true);
 $("audioSeek").addEventListener("pointerup", () => audioSeeking = false);
 $("audioSeek").addEventListener("change", () => audioSeeking = false);
 $("audioSeek").addEventListener("input", () => {
-  audioSeeking = true;
+  audioSeeking = true; $("audioSeek").style.setProperty("--p", (Number($("audioSeek").value) / 10) + "%");
   if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) audioEl.currentTime = Number($("audioSeek").value) / 1000 * audioEl.duration;
 });
 audioEl.addEventListener("play", () => setPlaying(true));
@@ -618,7 +660,7 @@ if ($("matchMode")) $("matchMode").addEventListener("change", () => {
   safeText($("hifzStatus"), "Recognition strictness: " + label + ".");
 });
 if ($("recLang")) $("recLang").addEventListener("change", () => {
-  cache.set("recLang", $("recLang").value);
+  cache.set("recLang", $("recLang").value); refreshLocal();
   if (listening) { safeText($("hifzStatus"), "Switching microphone accent…"); respawn(); }
 });
 $("translationToggle").addEventListener("change", () => document.querySelectorAll(".translation").forEach(p => p.hidden = !$("translationToggle").checked));
@@ -631,7 +673,7 @@ $("namesSearch").addEventListener("input", e => {
 $("audioPlay").addEventListener("click", toggleAudio);
 $("audioPrev").addEventListener("click", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2));
 $("audioNext").addEventListener("click", () => playAudioIndex(audioSurah ? audioSurah.number : 0));
-window.addEventListener("pagehide", () => { stopListening(); stopSurahAudio(); });
+window.addEventListener("pagehide", () => { stopListening(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && listening) { stopListening(); safeText($("hifzStatus"), "Listening paused because you left this page."); }
 });
@@ -655,7 +697,63 @@ function setupPwa() {
   });
   window.addEventListener("appinstalled", () => { button.hidden = true; deferredInstallPrompt = null; });
 }
+/* ---------- app-style pickers, sheets and shell ---------- */
+const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHEVRON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+function openSheet(root) { root.hidden = false; document.documentElement.classList.add("sheet-open"); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("open"))); }
+function closeSheet(root) { root.classList.remove("open"); document.documentElement.classList.remove("sheet-open"); setTimeout(() => { if (!root.classList.contains("open")) root.hidden = true; }, 320); }
+document.querySelectorAll(".sheet-root").forEach(root => root.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(root); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet-root.open").forEach(closeSheet); });
+function openPicker(sel, row) {
+  const root = $("pickerSheet"), list = $("pickerList"), search = $("pickerSearch");
+  const lead = row.querySelector("span");
+  safeText($("pickerTitle"), lead && lead.firstChild ? lead.firstChild.textContent.trim() : "Choose");
+  const opts = [...sel.options];
+  search.hidden = opts.length <= 20; search.value = "";
+  const render = q => {
+    list.replaceChildren();
+    const needle = (q || "").toLowerCase().trim();
+    opts.filter(o => !needle || o.textContent.toLowerCase().includes(needle)).forEach(o => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sheet-item"; b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", o.value === sel.value ? "true" : "false"); b.disabled = o.disabled;
+      const t = document.createElement("span"); t.textContent = o.textContent;
+      b.append(t); b.insertAdjacentHTML("beforeend", CHECK_ICON);
+      b.addEventListener("click", () => { if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change", { bubbles: true })); } closeSheet(root); });
+      list.append(b);
+    });
+  };
+  render("");
+  search.oninput = () => render(search.value);
+  openSheet(root);
+  setTimeout(() => { const cur = list.querySelector('[aria-selected="true"]'); if (cur) cur.scrollIntoView({ block: "center" }); }, 80);
+}
+function enhanceSelect(sel) {
+  const row = sel.closest(".row"); if (!row) return;
+  const pick = document.createElement("span"); pick.className = "picker";
+  const val = document.createElement("span"); val.className = "picker-value";
+  pick.append(val); pick.insertAdjacentHTML("beforeend", CHEVRON_ICON);
+  sel.insertAdjacentElement("afterend", pick);
+  sel.classList.add("native-hidden"); sel.tabIndex = -1;
+  const sync = () => { const o = sel.selectedOptions && sel.selectedOptions[0]; val.textContent = o ? o.textContent : ""; };
+  const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+  Object.defineProperty(sel, "value", { get() { return d.get.call(sel); }, set(v) { d.set.call(sel, v); sync(); }, configurable: true });
+  sel.addEventListener("change", sync);
+  new MutationObserver(sync).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true });
+  sync();
+  row.addEventListener("click", () => openPicker(sel, row));
+  row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker(sel, row); } });
+}
+if (typeof HTMLSelectElement !== "undefined") document.querySelectorAll(".row[data-picker] select").forEach(enhanceSelect);
+$("aboutBtn").addEventListener("click", () => openSheet($("aboutSheet")));
+$("dockToggle").addEventListener("click", startListening);
+$("dockSkip").addEventListener("click", skipWord);
+$("localToggle").addEventListener("change", () => { if ($("localToggle").checked) refreshLocal(); });
+window.addEventListener("scroll", () => document.body.classList.toggle("scrolled", window.scrollY > 70), { passive: true });
+try { if (typeof screen !== "undefined" && screen.orientation && screen.orientation.lock) screen.orientation.lock("portrait").catch(() => {}); } catch (_) {}
+setTimeout(() => document.body.classList.add("ready"), 7000);
+
 setupPwa();
-buildReciters(); buildEq(); setPlaying(false);
+buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
 routeFromHash();
 init();
