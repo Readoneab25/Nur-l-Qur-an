@@ -13,7 +13,7 @@ let mismatchStreak = 0, scrollFrame = 0, seg = { index: -1, startCursor: 0 };
 let restartFailures = 0, networkErrors = 0, lastActivity = 0, watchdog = 0, wakeLock = null;
 let lastAlertCursor = -1, sameWordAlerts = 0, hintTimer = 0;
 let audioSurah = null, audioPlaying = false, audioLoadGeneration = 0, audioSeeking = false, audioIndex = 0;
-const audioEl = $("surahAudio");
+let audioEl = $("surahAudio");
 let localReady = false, localFailed = false, speechStartAt = 0, gotResult = true, lastScrollAt = 0, currentPage = "hifzPage";
 const ICON_MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 let mqLoaded = false, lastReciter = null, gateOk = false;
@@ -106,8 +106,8 @@ async function getSurah(n, edition = "quran-uthmani") {
 }
 
 /* ---------- settings ---------- */
-const PERSIST_CHECKS = ["hideText", "vibrationToggle", "autoScroll", "localToggle", "translationToggle", "readerLarge", "audioRepeat", "audioAutoNext"];
-const PERSIST_SELECTS = ["matchMode", "recLang", "engineMode", "textSize", "audioSpeed"];
+const PERSIST_CHECKS = ["hideText", "vibrationToggle", "autoScroll", "localToggle", "translationToggle", "readerLarge", "audioRepeat", "audioAutoNext", "ambFollow"];
+const PERSIST_SELECTS = ["matchMode", "recLang", "engineMode", "textSize", "audioSpeed", "soundPreset"];
 function applyTextSize() { const v = { s: 0.88, m: 1, l: 1.18, xl: 1.4 }[$("textSize").value] || 1; document.documentElement.style.setProperty("--ms", v); }
 function applySpeed() { const r = Number($("audioSpeed").value) || 1; audioEl.defaultPlaybackRate = r; audioEl.playbackRate = r; }
 function restoreSettings() {
@@ -130,7 +130,7 @@ function setSleep() {
   clearTimeout(sleepTimeout);
   const min = Number($("sleepTimer").value);
   if (!min) return;
-  sleepTimeout = setTimeout(() => { audioEl.pause(); $("sleepTimer").value = "0"; safeText($("audioStatus"), "Sleep timer ended. Playback paused."); }, min * 60000);
+  sleepTimeout = setTimeout(() => { audioEl.pause(); ambOn.clear(); refreshAmbTiles(); syncAmbience(); $("sleepTimer").value = "0"; safeText($("audioStatus"), "Sleep timer ended. Playback paused."); }, min * 60000);
   safeText($("audioStatus"), "Sleep timer set for " + min + " minutes.");
 }
 
@@ -568,17 +568,18 @@ const RECITERS = [
   ["ar.abdullahbasfar", "Abdullah Basfar"],
   ["ar.abdulazizazzahrani", "Abdulaziz Az-Zahrani"]
 ];
+/* [value, label, folder, surahs (null = all 114), plain file names as a fallback] */
+const STATIC_MQ = [
+  ["mq:static:akdr", "Ibrahim Al-Akdar", "https://server6.mp3quran.net/akdr/", null, false],
+  ["mq:static:mosad", "Abdulrahman Mosad (12 Surahs)", "https://archive.org/download/010_20221110/", [10, 19, 23, 29, 32, 49, 73, 78, 87, 88, 100, 107], true]
+];
 const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>';
-let recitersProbed = false;
-function setPlaying(flag) {
-  audioPlaying = flag;
-  $("audioPlay").innerHTML = flag ? ICON_PAUSE : ICON_PLAY;
-  $("audioPlay").setAttribute("aria-label", flag ? "Pause" : "Play");
-  document.body.classList.toggle("is-playing", flag);
-  if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
-}
-const STATIC_MQ = [["mq:static:akdr", "Ibrahim Al-Akdar", "https://server6.mp3quran.net/akdr/"]];
+const AUDIO_CACHE = "hifz-audio-v1";
+const ambOn = new Set();
+const eqBlocked = new Set();
+let recitersProbed = false, currentUrl = "", currentIsBlob = false, currentBlobUrl = "", triedAlt = false, pendingSeek = 0, audioChain = null;
+
 function audioUrl(n, value) {
   if (String(value).startsWith("mq:")) { const r = MQ.get(value); return r ? r.server + String(n).padStart(3, "0") + ".mp3" : ""; }
   return "https://cdn.islamic.network/quran/audio-surah/128/" + encodeURIComponent(value) + "/" + Number(n) + ".mp3";
@@ -587,12 +588,40 @@ function reciterHas(value, n) {
   if (!String(value).startsWith("mq:")) return true;
   const r = MQ.get(value); return !!r && (!r.surahs || r.surahs.has(Number(n)));
 }
+function formatTime(s) { if (!Number.isFinite(s)) return "0:00"; return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
+function formatSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
+
+function setPlaying(flag) {
+  audioPlaying = flag;
+  $("audioPlay").innerHTML = flag ? ICON_PAUSE : ICON_PLAY;
+  $("audioPlay").setAttribute("aria-label", flag ? "Pause" : "Play");
+  document.body.classList.toggle("is-playing", flag);
+  if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
+  syncAmbience();
+}
+
+/* ----- reciters ----- */
+function buildReciters() {
+  const sel = $("audioReciter");
+  sel.replaceChildren(...RECITERS.map(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; return o; }));
+  STATIC_MQ.forEach(([v, name, server, surahs, plain]) => {
+    MQ.set(v, { server, surahs: surahs ? new Set(surahs) : null, plain });
+    const o = document.createElement("option"); o.value = v; o.textContent = name; sel.append(o);
+  });
+  const saved = cache.get("reciter");
+  if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+}
+function ensureReciterOption(item) {
+  const sel = $("audioReciter");
+  if (![...sel.options].some(o => o.value === item.reciter)) { const o = document.createElement("option"); o.value = item.reciter; o.textContent = item.label || item.reciter; sel.append(o); }
+  if (String(item.reciter).startsWith("mq:") && !MQ.has(item.reciter)) MQ.set(item.reciter, { server: item.key.slice(0, item.key.lastIndexOf("/") + 1), surahs: null });
+}
 /* The MP3Quran library adds 200+ more reciters (Hafs). Not every reciter has all 114 Surahs. */
 async function loadMp3Quran() {
-  if (mqLoaded) return; mqLoaded = true;
+  if (mqLoaded || !navigator.onLine) return; mqLoaded = true;
   try {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
-    let r = await fetch("https://www.mp3quran.net/api/v3/reciters?language=eng&rewaya=1", { signal: ctl.signal });
+    const r = await fetch("https://www.mp3quran.net/api/v3/reciters?language=eng&rewaya=1", { signal: ctl.signal });
     clearTimeout(timer);
     if (!r.ok) throw Error("HTTP " + r.status);
     const data = await r.json();
@@ -618,26 +647,9 @@ async function loadMp3Quran() {
     if (items.length) safeText($("audioStatus"), items.length + " more reciters added. Open the reciter list and use search.");
   } catch (e) { mqLoaded = false; console.warn("MP3Quran list unavailable", e); }
 }
-function buildReciters() {
-  const sel = $("audioReciter");
-  sel.replaceChildren(...RECITERS.map(([id, name]) => { const o = document.createElement("option"); o.value = id; o.textContent = name; return o; }));
-  STATIC_MQ.forEach(([v, name, server]) => { MQ.set(v, { server, surahs: null }); const o = document.createElement("option"); o.value = v; o.textContent = name; sel.append(o); });
-  const saved = cache.get("reciter");
-  if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
-}
-function buildEq() {
-  const eq = $("audioEq"); if (!eq) return;
-  for (let i = 0; i < 30; i++) {
-    const b = document.createElement("i");
-    b.style.setProperty("--i", i);
-    b.style.setProperty("--h", (0.35 + Math.random() * 0.65).toFixed(2));
-    b.style.setProperty("--d", (0.7 + Math.random() * 0.9).toFixed(2) + "s");
-    eq.append(b);
-  }
-}
 /* Quietly disable reciters whose full-Surah file does not exist on the CDN. */
 async function probeReciters() {
-  if (recitersProbed) return; recitersProbed = true;
+  if (recitersProbed || !navigator.onLine) return; recitersProbed = true;
   const sel = $("audioReciter");
   for (const [id] of RECITERS) {
     try {
@@ -650,6 +662,18 @@ async function probeReciters() {
     } catch (_) { break; }
   }
 }
+
+/* ----- visualiser bars + lock-screen controls ----- */
+function buildEq() {
+  const eq = $("audioEq"); if (!eq) return;
+  for (let i = 0; i < 30; i++) {
+    const b = document.createElement("i");
+    b.style.setProperty("--i", i);
+    b.style.setProperty("--h", (0.35 + Math.random() * 0.65).toFixed(2));
+    b.style.setProperty("--d", (0.7 + Math.random() * 0.9).toFixed(2) + "s");
+    eq.append(b);
+  }
+}
 function updateMediaSession() {
   if (!("mediaSession" in navigator) || !audioSurah || typeof MediaMetadata === "undefined") return;
   try {
@@ -659,15 +683,197 @@ function updateMediaSession() {
     navigator.mediaSession.setActionHandler("pause", () => audioEl.pause());
     navigator.mediaSession.setActionHandler("previoustrack", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2, -1));
     navigator.mediaSession.setActionHandler("nexttrack", () => playAudioIndex(audioSurah ? audioSurah.number : 0));
+    navigator.mediaSession.setActionHandler("seekbackward", () => skipAudio(-15));
+    navigator.mediaSession.setActionHandler("seekforward", () => skipAudio(15));
   } catch (_) {}
 }
-function formatTime(s) { if (!Number.isFinite(s)) return "0:00"; return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
-async function loadAudioSurah(n, autoplay = false) {
-  const reciterValue = $("audioReciter").value;
-  if (!reciterHas(reciterValue, n)) {
-    const label = $("audioReciter").selectedOptions[0] ? $("audioReciter").selectedOptions[0].textContent.replace(/ \(\d+ Surahs\)$/, "") : "This reciter";
+
+/* ----- sound enhancer (equalizer chain) ----- */
+const PRESETS = {
+  natural: { hp: 40, low: 0, mud: 0, pres: 0, air: 0, thr: -20, ratio: 2, gain: 1 },
+  studio: { hp: 45, low: 3.5, mud: -2.5, pres: 3, air: 3.5, thr: -22, ratio: 3, gain: 1.05 },
+  voice: { hp: 80, low: -1, mud: -3.5, pres: 4.5, air: 2, thr: -22, ratio: 3, gain: 1.05 },
+  bass: { hp: 35, low: 7, mud: -1, pres: 1, air: 1.5, thr: -20, ratio: 2.5, gain: 0.95 },
+  night: { hp: 60, low: 2, mud: -1, pres: 0, air: -4, thr: -28, ratio: 6, gain: 1.4 }
+};
+function buildChain(ctx) {
+  const f = (type, freq, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = freq; if (q) n.Q.value = q; return n; };
+  const hp = f("highpass", 40), low = f("lowshelf", 110), mud = f("peaking", 300, 1), pres = f("peaking", 3200, 1), air = f("highshelf", 9000);
+  const comp = ctx.createDynamicsCompressor(), out = ctx.createGain();
+  hp.connect(low); low.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(out); out.connect(ctx.destination);
+  return { input: hp, hp, low, mud, pres, air, comp, out };
+}
+function applyPreset(name) {
+  const p = PRESETS[name]; if (!p || !audioChain) return;
+  audioChain.hp.frequency.value = p.hp; audioChain.low.gain.value = p.low; audioChain.mud.gain.value = p.mud;
+  audioChain.pres.gain.value = p.pres; audioChain.air.gain.value = p.air;
+  audioChain.comp.threshold.value = p.thr; audioChain.comp.ratio.value = p.ratio; audioChain.out.gain.value = p.gain;
+}
+function attachChain(el) {
+  const ctx = window.Ambience && window.Ambience.context(); if (!ctx) return false;
+  if (!audioChain) audioChain = buildChain(ctx);
+  try { ctx.createMediaElementSource(el).connect(audioChain.input); el._eq = true; return true; } catch (_) { return false; }
+}
+function bindAudio(el) {
+  el.addEventListener("timeupdate", () => {
+    if (el !== audioEl || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    const p = el.currentTime / el.duration;
+    $("audioSeek").style.setProperty("--p", (p * 100) + "%");
+    safeText($("audioCurrentTime"), formatTime(el.currentTime)); safeText($("audioDuration"), formatTime(el.duration));
+    if (!audioSeeking) $("audioSeek").value = String(Math.round(p * 1000));
+  });
+  el.addEventListener("play", () => { if (el === audioEl) setPlaying(true); });
+  el.addEventListener("pause", () => { if (el === audioEl) setPlaying(false); });
+  el.addEventListener("ended", () => {
+    if (el !== audioEl) return;
+    setPlaying(false);
+    if ($("audioRepeat").checked) { el.currentTime = 0; playLoadedAudio(); return; }
+    if ($("audioAutoNext").checked && audioSurah && audioSurah.number < 114) { playAudioIndex(audioSurah.number); return; }
+    safeText($("audioStatus"), "Surah finished."); renderPlaylist();
+  });
+  el.addEventListener("error", () => {
+    if (el !== audioEl || !el.getAttribute("src")) return;
+    if (el._eq && el.crossOrigin === "anonymous" && !currentIsBlob) {
+      try { eqBlocked.add(new URL(currentUrl).host); } catch (_) {}
+      safeText($("audioStatus"), "The sound enhancer isn't available for this reciter's server. Playing normally.");
+      if (audioSurah) loadAudioSurah(audioSurah.number, true);
+      return;
+    }
+    const sel = $("audioReciter"), failed = sel.value, rec = MQ.get(failed);
+    if (rec && rec.plain && !triedAlt && audioSurah) {
+      triedAlt = true; el.src = rec.server + Number(audioSurah.number) + ".mp3"; el.load(); return;
+    }
+    if (!navigator.onLine) { safeText($("audioStatus"), "You're offline. Save Surahs while online to listen offline."); return; }
+    if (failed !== "ar.alafasy" && audioSurah) {
+      const o = [...sel.options].find(x => x.value === failed);
+      if (o) { o.disabled = true; if (!/unavailable/.test(o.textContent)) o.textContent += " (unavailable)"; }
+      sel.value = "ar.alafasy"; cache.set("reciter", "ar.alafasy");
+      safeText($("audioStatus"), "That recording isn't available right now. Switched to Mishary Alafasy.");
+      loadAudioSurah(audioSurah.number, true);
+      return;
+    }
+    safeText($("audioStatus"), "This recording could not be loaded. Check your connection and try again.");
+  });
+}
+function freshAudio(cors) {
+  const old = audioEl;
+  try { old.pause(); old.removeAttribute("src"); old.load(); } catch (_) {}
+  const el = document.createElement("audio");
+  el.id = "surahAudio"; el.preload = "metadata"; if (cors) el.crossOrigin = "anonymous";
+  old.replaceWith(el); audioEl = el; bindAudio(el); applySpeed();
+  return el;
+}
+function prepareElement(isBlob, url) {
+  const preset = $("soundPreset").value, wantEq = preset !== "off";
+  let host = ""; try { host = new URL(url).host; } catch (_) {}
+  const eqOk = wantEq && (isBlob || !eqBlocked.has(host));
+  if (!eqOk) { if (audioEl._eq || audioEl.crossOrigin) freshAudio(false); return; }
+  if (!audioEl._eq || (!isBlob && audioEl.crossOrigin !== "anonymous")) { freshAudio(!isBlob); attachChain(audioEl); }
+  applyPreset(preset);
+}
+
+/* ----- offline saving ----- */
+function offlineIndex() { try { return JSON.parse(cache.get("offline-index") || "[]"); } catch (_) { return []; } }
+function saveIndex(list) { cache.set("offline-index", JSON.stringify(list)); }
+async function cachedBlobUrl(url) {
+  if (!("caches" in window) || !url) return null;
+  const r = await caches.match(url, { cacheName: AUDIO_CACHE });
+  return r ? URL.createObjectURL(await r.blob()) : null;
+}
+function refreshSaveButton() {
+  const btn = $("saveOffline"); if (!btn) return;
+  const saved = offlineIndex().some(x => x.key === currentUrl);
+  btn.textContent = saved ? "Saved offline · Remove" : "Save for offline";
+  btn.disabled = !audioSurah;
+}
+async function downloadCurrent() {
+  if (!audioSurah || !currentUrl) { safeText($("audioStatus"), "Choose a Surah first."); return; }
+  const url = currentUrl, btn = $("saveOffline"), list = offlineIndex();
+  if (list.some(x => x.key === url)) { await removeSaved(url); return; }
+  if (!navigator.onLine) { safeText($("audioStatus"), "You're offline. Connect to the internet to save this Surah."); return; }
+  const sel = $("audioReciter"), label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "Reciter";
+  btn.disabled = true;
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const resp = await fetch(url, { mode: "cors" });
+    if (!resp.ok) throw Error("HTTP " + resp.status);
+    const total = Number(resp.headers.get("content-length")) || 0, chunks = []; let got = 0;
+    if (resp.body && resp.body.getReader) {
+      const reader = resp.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        chunks.push(value); got += value.length;
+        btn.textContent = total ? "Saving " + Math.round(got / total * 100) + "%" : "Saving " + formatSize(got);
+      }
+    } else { chunks.push(new Uint8Array(await resp.arrayBuffer())); got = chunks[0].length; }
+    const blob = new Blob(chunks, { type: "audio/mpeg" });
+    const c = await caches.open(AUDIO_CACHE);
+    await c.put(url, new Response(blob, { headers: { "Content-Type": "audio/mpeg" } }));
+    const next = offlineIndex().filter(x => x.key !== url);
+    next.push({ key: url, surah: audioSurah.number, name: audioSurah.englishName, ar: audioSurah.name, reciter: sel.value, label, size: blob.size, ts: Date.now() });
+    saveIndex(next);
+    safeText($("audioStatus"), "Saved for offline listening (" + formatSize(blob.size) + ").");
+  } catch (e) {
+    console.warn("Offline save failed", e);
+    safeText($("audioStatus"), e instanceof TypeError ? "This reciter's server doesn't allow saving offline. Try another reciter." : "Could not save: " + (e && e.message ? e.message : "unknown error"));
+  }
+  btn.disabled = false; refreshSaveButton(); renderDownloads();
+}
+async function removeSaved(key) {
+  try { const c = await caches.open(AUDIO_CACHE); await c.delete(key); } catch (_) {}
+  saveIndex(offlineIndex().filter(x => x.key !== key));
+  refreshSaveButton(); renderDownloads();
+}
+async function renderDownloads() {
+  const root = $("offlineList"); if (!root) return;
+  const list = offlineIndex().sort((a, b) => b.ts - a.ts);
+  root.replaceChildren();
+  let used = list.reduce((a, x) => a + (x.size || 0), 0);
+  safeText($("offlineInfo"), list.length ? list.length + " saved · " + formatSize(used) + " on this phone. Plays without internet." : "Nothing saved yet. Open a Surah and tap Save for offline.");
+  list.forEach(item => {
+    const row = document.createElement("div"); row.className = "playlist-item";
+    const label = document.createElement("span"); label.textContent = item.surah + ". " + item.name + " · " + String(item.label || "").replace(/ \(\d+ Surahs\)$/, "") + " · " + formatSize(item.size || 0);
+    const box = document.createElement("span"); box.className = "item-actions";
+    const play = document.createElement("button"); play.type = "button"; play.textContent = "\u25B6\uFE0E"; play.setAttribute("aria-label", "Play " + item.name);
+    play.addEventListener("click", () => { $("audioSurah").value = String(item.surah); loadAudioSurah(item.surah, true, item); });
+    const del = document.createElement("button"); del.type = "button"; del.className = "ghost"; del.textContent = "\u2715"; del.setAttribute("aria-label", "Remove " + item.name);
+    del.addEventListener("click", () => removeSaved(item.key));
+    box.append(play, del); row.append(label, box); root.append(row);
+  });
+}
+
+/* ----- background ambience ----- */
+function syncAmbience() {
+  if (!window.Ambience) return;
+  const follow = $("ambFollow") && $("ambFollow").checked;
+  window.Ambience.apply([...ambOn], ambOn.size > 0 && (!follow || audioPlaying));
+}
+function refreshAmbTiles() { document.querySelectorAll("[data-amb]").forEach(b => b.setAttribute("aria-pressed", ambOn.has(b.dataset.amb) ? "true" : "false")); }
+function wireAmbience() {
+  document.querySelectorAll("[data-amb]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.amb;
+    if (!window.Ambience || !window.Ambience.context()) { safeText($("audioStatus"), "This browser can't play background sounds."); return; }
+    if (ambOn.has(k)) ambOn.delete(k); else ambOn.add(k);
+    refreshAmbTiles(); syncAmbience();
+  }));
+  const vol = $("ambVolume");
+  const paint = () => vol.style.setProperty("--p", vol.value + "%");
+  const saved = cache.get("opt-ambVolume"); if (saved !== null) vol.value = saved;
+  if (window.Ambience) window.Ambience.setVolume(Number(vol.value) / 100);
+  paint();
+  vol.addEventListener("input", () => { paint(); if (window.Ambience) window.Ambience.setVolume(Number(vol.value) / 100); cache.set("opt-ambVolume", vol.value); });
+  $("ambFollow").addEventListener("change", syncAmbience);
+}
+
+/* ----- loading and playing ----- */
+async function loadAudioSurah(n, autoplay = false, saved = null) {
+  const sel = $("audioReciter");
+  if (saved) { ensureReciterOption(saved); sel.value = saved.reciter; }
+  const reciterValue = sel.value;
+  if (!saved && !reciterHas(reciterValue, n)) {
+    const label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.replace(/ \(\d+ Surahs\)$/, "") : "This reciter";
     safeText($("audioStatus"), label + " has not recorded this Surah. Pick another Surah or reciter.");
-    if (lastReciter) $("audioReciter").value = lastReciter;
+    if (lastReciter) sel.value = lastReciter;
     return;
   }
   lastReciter = reciterValue;
@@ -677,20 +883,34 @@ async function loadAudioSurah(n, autoplay = false) {
   audioIndex = Number(n) - 1;
   safeText($("audioStatus"), "Loading recitation…");
   safeText($("audioNowTitle"), audioSurah.englishName + " • " + audioSurah.name);
-  safeText($("audioNowMeta"), $("audioReciter").selectedOptions[0] ? $("audioReciter").selectedOptions[0].textContent : "Complete Surah");
+  safeText($("audioNowMeta"), sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "Complete Surah");
   safeText($("playlistTitle"), "Nearby Surahs");
   safeText($("audioCurrentTime"), "0:00"); safeText($("audioDuration"), "0:00");
   $("audioSeek").value = "0"; $("audioSeek").style.setProperty("--p", "0%");
   renderPlaylist(); updateMediaSession();
+  const url = saved ? saved.key : audioUrl(n, reciterValue);
+  currentUrl = url; triedAlt = false;
+  let blobUrl = null;
+  try { blobUrl = await cachedBlobUrl(url); } catch (_) {}
+  if (generation !== audioLoadGeneration) { if (blobUrl) URL.revokeObjectURL(blobUrl); return; }
+  if (!blobUrl && !navigator.onLine) {
+    safeText($("audioStatus"), "You're offline and this Surah isn't saved on your phone. Save it while online to listen offline.");
+    refreshSaveButton(); return;
+  }
+  if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+  currentBlobUrl = blobUrl || ""; currentIsBlob = !!blobUrl;
+  prepareElement(currentIsBlob, url);
   let started = false;
   audioEl.oncanplay = () => {
     if (generation !== audioLoadGeneration || started) return;
-    safeText($("audioStatus"), "Ready. Complete Surah, continuous recitation.");
+    if (pendingSeek) { audioEl.currentTime = pendingSeek; pendingSeek = 0; }
+    safeText($("audioStatus"), currentIsBlob ? "Playing from your saved copy. No internet needed." : "Ready. Complete Surah, continuous recitation.");
     if (autoplay) { started = true; playLoadedAudio(); }
   };
-  audioEl.src = audioUrl(n, $("audioReciter").value);
+  audioEl.src = blobUrl || url;
   applySpeed();
   audioEl.load();
+  refreshSaveButton();
 }
 function renderPlaylist() {
   const root = $("audioPlaylist"); root.replaceChildren();
@@ -705,6 +925,8 @@ function renderPlaylist() {
   }
 }
 function playLoadedAudio() {
+  if (window.Ambience) window.Ambience.context();
+  const ctx = window.Ambience && window.Ambience.context(); if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
   audioEl.play().then(() => setPlaying(true)).catch(() => safeText($("audioStatus"), "Tap play again when the recording is ready."));
 }
 function playAudioIndex(i, step = 1) {
@@ -713,21 +935,16 @@ function playAudioIndex(i, step = 1) {
   while (!reciterHas(rv, n) && guard++ < 114) { n += step; if (n < 1 || n > 114) { safeText($("audioStatus"), "No more Surahs from this reciter in that direction."); return; } }
   $("audioSurah").value = String(n); loadAudioSurah(n, true);
 }
+function skipAudio(sec) { if (Number.isFinite(audioEl.duration)) audioEl.currentTime = Math.max(0, Math.min(audioEl.duration, audioEl.currentTime + sec)); }
 function stopSurahAudio() {
   audioLoadGeneration++; audioEl.oncanplay = null; audioEl.pause(); audioEl.removeAttribute("src"); audioEl.load();
   setPlaying(false);
 }
 function toggleAudio() {
+  if (window.Ambience) window.Ambience.context();
   if (!audioSurah) { loadAudioSurah($("audioSurah").value, true); return; }
   if (audioEl.paused) playLoadedAudio(); else { audioEl.pause(); setPlaying(false); }
 }
-audioEl.addEventListener("timeupdate", () => {
-  if (!Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
-  const p = audioEl.currentTime / audioEl.duration;
-  $("audioSeek").style.setProperty("--p", (p * 100) + "%");
-  safeText($("audioCurrentTime"), formatTime(audioEl.currentTime)); safeText($("audioDuration"), formatTime(audioEl.duration));
-  if (!audioSeeking) $("audioSeek").value = String(Math.round(p * 1000));
-});
 $("audioSeek").addEventListener("pointerdown", () => audioSeeking = true);
 $("audioSeek").addEventListener("pointerup", () => audioSeeking = false);
 $("audioSeek").addEventListener("change", () => audioSeeking = false);
@@ -735,27 +952,7 @@ $("audioSeek").addEventListener("input", () => {
   audioSeeking = true; $("audioSeek").style.setProperty("--p", (Number($("audioSeek").value) / 10) + "%");
   if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) audioEl.currentTime = Number($("audioSeek").value) / 1000 * audioEl.duration;
 });
-audioEl.addEventListener("play", () => setPlaying(true));
-audioEl.addEventListener("pause", () => setPlaying(false));
-audioEl.addEventListener("ended", () => {
-  setPlaying(false);
-  if ($("audioRepeat").checked) { audioEl.currentTime = 0; playLoadedAudio(); return; }
-  if ($("audioAutoNext").checked && audioSurah && audioSurah.number < 114) { playAudioIndex(audioSurah.number); return; }
-  safeText($("audioStatus"), "Surah finished."); renderPlaylist();
-});
-audioEl.addEventListener("error", () => {
-  if (!audioEl.getAttribute("src")) return;
-  const sel = $("audioReciter"), failed = sel.value;
-  if (failed !== "ar.alafasy" && audioSurah) {
-    const o = [...sel.options].find(x => x.value === failed);
-    if (o) { o.disabled = true; if (!/unavailable/.test(o.textContent)) o.textContent += " (unavailable)"; }
-    sel.value = "ar.alafasy"; cache.set("reciter", "ar.alafasy");
-    safeText($("audioStatus"), "That recording isn't available right now. Switched to Mishary Alafasy.");
-    loadAudioSurah(audioSurah.number, true);
-    return;
-  }
-  safeText($("audioStatus"), "This recording could not be loaded. Check your connection and try again.");
-});
+bindAudio(audioEl);
 
 /* ---------- wiring ---------- */
 $("hifzSurah").addEventListener("change", e => { cache.set("sel-hifzSurah", e.target.value); openHifzSurah(e.target.value); });
@@ -825,8 +1022,28 @@ function setupPwa() {
 /* ---------- app-style pickers, sheets and shell ---------- */
 const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEVRON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-function openSheet(root) { root.hidden = false; document.documentElement.classList.add("sheet-open"); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("open"))); }
-function closeSheet(root) { root.classList.remove("open"); document.documentElement.classList.remove("sheet-open"); setTimeout(() => { if (!root.classList.contains("open")) root.hidden = true; }, 320); }
+const sheetStack = [];
+function openSheet(root) {
+  if (sheetStack.includes(root)) return;
+  root.hidden = false; sheetStack.push(root);
+  try { history.pushState({ sheet: 1 }, "", location.href); } catch (_) {}
+  document.documentElement.classList.add("sheet-open");
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("open")));
+}
+function hideSheet(root) {
+  root.classList.remove("open");
+  const i = sheetStack.indexOf(root); if (i >= 0) sheetStack.splice(i, 1);
+  if (!sheetStack.length) document.documentElement.classList.remove("sheet-open");
+  setTimeout(() => { if (!root.classList.contains("open")) root.hidden = true; }, 320);
+}
+function closeSheet(root) {
+  if (sheetStack[sheetStack.length - 1] === root) {
+    try { history.back(); setTimeout(() => { if (sheetStack.includes(root)) hideSheet(root); }, 450); return; } catch (_) {}
+  }
+  hideSheet(root);
+}
+window.addEventListener("popstate", () => { const top = sheetStack[sheetStack.length - 1]; if (top) hideSheet(top); else routeFromHash(); });
+window.addEventListener("pageshow", () => { if (!sheetStack.length) document.documentElement.classList.remove("sheet-open"); });
 document.querySelectorAll(".sheet-root").forEach(root => root.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(root); }));
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".sheet-root.open").forEach(closeSheet); });
 function openPicker(sel, row) {
@@ -881,6 +1098,21 @@ document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
 if (typeof ResizeObserver !== "undefined" && $("bottomStack")) new ResizeObserver(() => document.documentElement.style.setProperty("--stack-h", $("bottomStack").offsetHeight + "px")).observe($("bottomStack"));
 wirePersistence();
+function updateNet() { const off = !navigator.onLine; document.body.classList.toggle("offline", off); if ($("netPill")) $("netPill").hidden = !off; }
+window.addEventListener("online", updateNet); window.addEventListener("offline", updateNet); updateNet();
+function onPresetChange() {
+  const v = $("soundPreset").value;
+  if (!audioSurah || !currentUrl) return;
+  const active = !!audioEl._eq;
+  if (v !== "off" && active) { applyPreset(v); return; }
+  if (v === "off" && !active) return;
+  pendingSeek = audioEl.currentTime || 0; const resume = !audioEl.paused; loadAudioSurah(audioSurah.number, resume);
+}
+$("soundPreset").addEventListener("change", onPresetChange);
+$("audioBack").addEventListener("click", () => skipAudio(-15));
+$("audioFwd").addEventListener("click", () => skipAudio(15));
+$("saveOffline").addEventListener("click", downloadCurrent);
+wireAmbience(); renderDownloads(); refreshSaveButton();
 $("gateStart").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
 $("gateSkip").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
 if (typeof ResizeObserver !== "undefined" && $("liveBar")) new ResizeObserver(() => { const h = $("liveBar").offsetHeight; if (h) document.documentElement.style.setProperty("--live-h", (h + 14) + "px"); }).observe($("liveBar"));

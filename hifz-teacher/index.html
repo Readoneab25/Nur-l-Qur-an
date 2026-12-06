@@ -19,18 +19,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Doto:wght@400;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=15">
+<link rel="stylesheet" href="./style.css?v=16">
 </head>
 <body data-page="hifzPage">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="splash" aria-hidden="true"><img src="./icon-192.png" alt=""></div>
 
 <header class="appbar">
-  <span></span>
+  <span class="net-pill" id="netPill" hidden>Offline</span>
   <div class="appbar-title" id="appbarTitle">Hifz</div>
   <button class="icon-btn" id="aboutBtn" type="button" aria-label="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
 </header>
 
+
+<div class="app-shell">
 <!-- Live status: stays pinned at the top while you recite and the page auto-scrolls -->
 <div class="livebar" id="liveBar" aria-live="polite">
   <div class="live-top"><span class="live-state"><i></i><b id="liveState">Ready</b></span><span class="live-hint" id="liveHint"></span><span><span id="livePos"></span> · <span id="livePercent">0%</span></span></div>
@@ -38,8 +40,6 @@
   <div class="live-line heard" id="liveHeard" dir="auto"></div>
   <div class="live-line match" id="liveMatch" dir="auto"></div>
 </div>
-
-<div class="app-shell">
 <main>
 <!-- HIFZ -->
 <section id="hifzPage" class="page active-page">
@@ -153,21 +153,45 @@
     <div class="audio-times"><span id="audioCurrentTime">0:00</span><span id="audioDuration">0:00</span></div>
     <div class="player-controls">
       <button id="audioPrev" class="round-control" type="button" aria-label="Previous Surah"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5.7v12.6a.9.9 0 0 1-1.4.7L9.7 12.7a.9.9 0 0 1 0-1.4L18.6 5a.9.9 0 0 1 1.4.7z"/></svg></button>
+      <button id="audioBack" class="round-control skip-control" type="button" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text></svg></button>
       <button id="audioPlay" class="play-control" type="button" aria-label="Play"></button>
+      <button id="audioFwd" class="round-control skip-control" type="button" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v4h-4"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text></svg></button>
       <button id="audioNext" class="round-control" type="button" aria-label="Next Surah"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5.7v12.6a.9.9 0 0 0 1.4.7l8.9-6.3a.9.9 0 0 0 0-1.4L5.4 5A.9.9 0 0 0 4 5.7z"/></svg></button>
     </div>
+    <button id="saveOffline" class="secondary-btn" type="button" style="width:100%;margin-top:12px" disabled>Save for offline</button>
     <audio id="surahAudio" preload="metadata"></audio>
   </div>
   <div class="card">
     <div class="group">
       <div class="row" data-picker tabindex="0" role="button"><span>Surah</span><select id="audioSurah" aria-label="Surah"></select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Reciter</span><select id="audioReciter" aria-label="Reciter"></select></div>
+      <div class="row" data-picker tabindex="0" role="button"><span>Sound enhancer<small>Studio EQ for clearer, fuller recitation</small></span><select id="soundPreset" aria-label="Sound enhancer"><option value="off" selected>Off</option><option value="natural">Natural</option><option value="studio">Studio</option><option value="voice">Voice clarity</option><option value="bass">Warm bass</option><option value="night">Night</option></select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Speed</span><select id="audioSpeed" aria-label="Playback speed"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></div>
       <div class="row" data-picker tabindex="0" role="button"><span>Sleep timer</span><select id="sleepTimer" aria-label="Sleep timer"><option value="0" selected>Off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
       <label class="row switch"><span>Repeat this Surah</span><input id="audioRepeat" type="checkbox"></label>
       <label class="row switch"><span>Continue to the next Surah</span><input id="audioAutoNext" type="checkbox" checked></label>
     </div>
     <p id="audioStatus" class="status-line" role="status">Select a Surah and press play.</p>
+  </div>
+  <div class="card">
+    <div class="section-heading"><div><span class="label">Ambience</span><h2>Background sounds</h2></div></div>
+    <div class="amb-grid">
+      <button class="amb" type="button" data-amb="rain" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 15a4 4 0 0 1 .6-7.9A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1-.5 6.9"/><path d="M8 18l-1 2M12 18l-1 2M16 18l-1 2"/></svg>Rain</button>
+      <button class="amb" type="button" data-amb="water" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 18c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/></svg>Stream</button>
+      <button class="amb" type="button" data-amb="fire" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 4 4.5 4 8.5A4 4 0 0 1 8 12c0-1.5.6-2.4 1.5-3.4C10.5 7.4 11.5 6 12 3z"/><path d="M12 21a3 3 0 0 1-3-3c0-1.6 1.5-2.4 3-4 1.5 1.6 3 2.4 3 4a3 3 0 0 1-3 3z"/></svg>Fire</button>
+      <button class="amb" type="button" data-amb="thunder" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M13 3L6 13h5l-1 8 8-11h-5z"/></svg>Thunder</button>
+      <button class="amb" type="button" data-amb="birds" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 15c3-1 5-4 7-8 1 3 3 5 6 6-1 3-3 5-7 5-3 0-5-1-6-3z"/><path d="M17 13l3 1"/></svg>Birds</button>
+      <button class="amb" type="button" data-amb="wind" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5M3 19h8"/></svg>Wind</button>
+    </div>
+    <div class="group">
+      <label class="row"><span>Volume</span><input id="ambVolume" class="audio-seek" type="range" min="0" max="100" value="50" aria-label="Ambience volume"></label>
+      <label class="row switch"><span>Only while recitation plays<small>Off: sounds keep going until you switch them off</small></span><input id="ambFollow" type="checkbox"></label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="section-heading"><div><span class="label">Offline</span><h2>Saved recitations</h2></div></div>
+    <p class="subtle" id="offlineInfo"></p>
+    <div id="offlineList"></div>
   </div>
   <div class="card">
     <div class="section-heading"><div><span class="label">Up next</span><h2 id="playlistTitle">Nearby Surahs</h2></div></div>
@@ -219,7 +243,7 @@
     <div class="about">
       <img src="./icon-192.png" alt="">
       <h2>Nur-l-Qur'an</h2>
-      <div class="ver">Hifz Teacher · v5</div>
+      <div class="ver">Hifz Teacher · v6</div>
       <div class="group"><div class="row" data-picker tabindex="0" role="button"><span>Text size<small>Quran text everywhere</small></span><select id="textSize" aria-label="Text size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div></div>
       <p>Memorise with live recitation tracking, read the Qur'an, listen to complete recitations and explore the 99 Names of Allah.</p>
       <p>Recognition uses your device's Arabic speech engine and is a memorisation aid, not a Tajweed grader. A buzz can be a recognition error rather than a slip in your recitation. A qualified teacher remains the best source of correction.</p>
@@ -267,8 +291,9 @@
 <div id="rotateGuard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Turn your phone upright</div>
 
 <noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Hifz Teacher.</p></noscript>
-<script src="./names.js?v=15"></script>
-<script src="./matcher.js?v=15"></script>
-<script src="./script.js?v=15"></script>
+<script src="./names.js?v=16"></script>
+<script src="./matcher.js?v=16"></script>
+<script src="./ambience.js?v=16"></script>
+<script src="./script.js?v=16"></script>
 </body>
 </html>
