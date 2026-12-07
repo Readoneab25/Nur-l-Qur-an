@@ -1,31 +1,31 @@
 # Nur-l-Qur'an
 
-Read the Qur'an, listen to complete recitations, explore the 99 Names of Allah and memorise with **Hifz Teacher** — live, word-by-word recitation tracking using your browser's Arabic speech recognition.
+One Islamic app: **Hifz Teacher** (live recitation tracking), Qur'an reader, recitations with offline saving, prayer times with adhan, Qibla, azkar and dua, tasbih, the 99 Names, and a Home page with your history, favorites and playlists.
 
-- **App:** `hifz-teacher/` — a static, installable web app (PWA). No build step.
+- **App:** `hifz-teacher/`, a static, installable web app (PWA). No build step.
 - **Landing page:** `index.html`
-- **Data:** text, translation and audio from [AlQuran.cloud](https://alquran.cloud) / Islamic Network.
 
-## Run locally
-
-Serve the folder with any static server (service workers and the microphone need `https` or `localhost`):
-
-```
-python3 -m http.server 8080
-```
-
-Open `http://localhost:8080/hifz-teacher/` in Chrome.
-
-## Hifz Teacher files
+## Modules (`hifz-teacher/`)
 
 | File | Purpose |
 | --- | --- |
-| `index.html`, `style.css` | Interface |
-| `script.js` | App logic: reading, audio, recitation tracking |
-| `matcher.js` | Arabic word matching that tolerates speech-service spelling and mishearing |
-| `names.js` | The 99 Names data |
-| `sw.js`, `manifest.json`, `icon.svg` | Offline shell and install support |
+| `index.html`, `style.css` | Interface (iOS structure, Nothing-style look, auto dark/light) |
+| `script.js` | Navigation, Hifz, reader, audio, offline saving, pickers and sheets |
+| `matcher.js` | Tolerant Arabic word matching for recitation tracking |
+| `engine.js` | Optional on-device Qur'an speech model (beta) |
+| `ambience.js` | Live-synthesised nature sounds |
+| `extras.js` | Favorites, playlists, resume, reading controls, settings |
+| `prayer.js` | Prayer times (AlAdhan), adhan, notifications, calendar export, Qibla |
+| `azkar.js` | Azkar library (cached) and tasbih |
+| `activity.js`, `home.js` | History and the Home page |
+| `names.js` | The 99 Names |
+| `sw.js`, `manifest.json`, `icon*.png/svg` | Offline shell and install support |
 
-## Notes
+## Data sources
 
-Speech recognition runs in the browser (best in Chrome) and needs an internet connection. It is a memorisation aid, not a Tajweed grader.
+Qur'an text and translation: AlQuran.cloud. Recitations: Islamic Network CDN and MP3Quran. Prayer times and adhan recordings: AlAdhan.com. Azkar: open dataset (nawafalqari/azkar-api). Audio and text keep their owners' licences: check them before any paid or app-store release.
+
+## Roadmap
+
+1. Finish features, then choose premium ones.
+2. Move to a native shell (for example Capacitor) for real prayer alarms, true background audio and store distribution.
