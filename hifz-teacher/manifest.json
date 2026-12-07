@@ -1,7 +1,7 @@
 {
   "name": "Nur-l-Qur'an • Hifz Teacher",
   "short_name": "Hifz Teacher",
-  "description": "Memorise with live recitation tracking, read the Qur'an, listen to recitations and explore the 99 Names of Allah.",
+  "description": "Qur'an, Hifz, recitations, prayer times, Qibla, azkar and tasbih in one app.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -13,15 +13,56 @@
   "lang": "en",
   "dir": "ltr",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
-    { "name": "Continue Hifz", "short_name": "Hifz", "url": "./#hifz" },
-    { "name": "Listen", "short_name": "Listen", "url": "./#listen" },
-    { "name": "Read", "short_name": "Read", "url": "./#read" }
+    {
+      "name": "Prayer times",
+      "short_name": "Prayer",
+      "url": "./#prayer"
+    },
+    {
+      "name": "Continue Hifz",
+      "short_name": "Hifz",
+      "url": "./#hifz"
+    },
+    {
+      "name": "Listen",
+      "short_name": "Listen",
+      "url": "./#listen"
+    },
+    {
+      "name": "Qibla",
+      "short_name": "Qibla",
+      "url": "./#qibla"
+    }
   ],
-  "categories": ["education", "books", "lifestyle"]
+  "categories": [
+    "education",
+    "books",
+    "lifestyle"
+  ]
 }
