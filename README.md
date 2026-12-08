@@ -29,3 +29,12 @@ Qur'an text and translation: AlQuran.cloud. Recitations: Islamic Network CDN and
 
 1. Finish features, then choose premium ones.
 2. Move to a native shell (for example Capacitor) for real prayer alarms, true background audio and store distribution.
+
+## v8 additions
+
+| File | Purpose |
+| --- | --- |
+| `platform.js` | One bridge for everything a browser restricts (location, alarms, haptics, share, store). Uses Capacitor plugins when wrapped as a real app. |
+| `premium.js` | Nur-l-Qur'an Plus rules, paywall and billing adapter points. `CONFIG.enforced` is `false` while testing. |
+| `updates.js`, `version.json` | New-version banner, "What's new", forced and store-update prompts. Edit `version.json` to ship a notice. |
+| `docs/NATIVE.md` | Step-by-step guide to turn the web app into an Android/iOS app. |
