@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Doto:wght@400;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=17">
+<link rel="stylesheet" href="./style.css?v=18">
 </head>
 <body data-page="homePage">
 <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -30,6 +30,7 @@
   <div class="appbar-title" id="appbarTitle">Home</div>
   <div class="appbar-right"><button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="icon-btn" id="aboutBtn" type="button" aria-label="About"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div>
 </header>
+<div class="update-banner" id="updateBanner" hidden><span id="updateText"></span><button class="chip-btn" id="updateBtn" type="button">Update</button><button class="icon-btn" id="updateClose" type="button" aria-label="Dismiss"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
 
 <div class="app-shell">
@@ -361,7 +362,7 @@
 <div class="bottom-stack" id="bottomStack">
 <div class="rdock" id="readDock">
   <div class="rd-top"><div class="dock-meta"><i></i><span id="rdSurah">—</span></div><div class="rd-pos" id="rdPos"></div></div>
-  <div class="rd-btns"><button class="dock-btn sm" id="rdPrev" type="button" aria-label="Previous Surah">‹</button><button class="dock-btn sm" id="rdMinus" type="button" aria-label="Smaller text">A−</button><button class="dock-btn sm" id="rdPlus" type="button" aria-label="Larger text">A+</button><button class="dock-btn sm" id="rdTrans" type="button" aria-label="Toggle translation">EN</button><button class="dock-btn sm" id="rdTop" type="button" aria-label="Back to top">↑</button><button class="dock-btn sm main" id="rdPlay" type="button" aria-label="Play this Surah">▶︎</button><button class="dock-btn sm" id="rdNext" type="button" aria-label="Next Surah">›</button></div>
+  <div class="rd-btns"><button class="dock-btn sm" id="rdPrev" type="button" aria-label="Previous Surah">‹</button><button class="dock-btn sm" id="rdMinus" type="button" aria-label="Smaller text">A−</button><button class="dock-btn sm" id="rdPlus" type="button" aria-label="Larger text">A+</button><button class="dock-btn sm" id="rdTrans" type="button" aria-label="Toggle translation">EN</button><button class="dock-btn sm" id="rdTop" type="button" aria-label="Back to top">↑</button><button class="dock-btn sm main" id="rdPlay" type="button" aria-label="Play this Surah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button><button class="dock-btn sm" id="rdNext" type="button" aria-label="Next Surah">›</button></div>
 </div>
 <!-- Hifz controls that stay on screen while the mushaf auto-scrolls -->
 <div class="dock" id="hifzDock">
@@ -391,7 +392,7 @@
     <div class="about">
       <img src="./icon-192.png" alt="">
       <h2>Nur-l-Qur'an</h2>
-      <div class="ver">Nur-l-Qur'an · v7</div>
+      <div class="ver">Nur-l-Qur'an · v8</div>
       <p>Memorise with live recitation tracking, read the Qur'an, listen to complete recitations and explore the 99 Names of Allah.</p>
       <p>Recognition uses your device's Arabic speech engine and is a memorisation aid, not a Tajweed grader. A buzz can be a recognition error rather than a slip in your recitation. A qualified teacher remains the best source of correction.</p>
       <div class="group">
@@ -451,6 +452,7 @@
     <div class="sheet-grab"></div>
     <div class="sheet-head"><h3>Settings</h3><button class="sheet-done" data-close type="button">Done</button></div>
     <div class="about">
+      <div class="group"><button class="row" id="plusRow" type="button"><span>Nur-l-Qur'an Plus<small id="plusState"></small></span></button></div>
       <div class="group">
         <div class="row" data-picker tabindex="0" role="button"><span>Appearance</span><select id="themeMode" aria-label="Appearance"><option value="auto" selected>Automatic</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
         <div class="group"><div class="row" data-picker tabindex="0" role="button"><span>Text size<small>Quran text everywhere</small></span><select id="textSize" aria-label="Text size"><option value="s">Small</option><option value="m" selected>Medium</option><option value="l">Large</option><option value="xl">Extra large</option></select></div></div>
@@ -477,17 +479,41 @@
   </div>
 </div>
 
+<div class="sheet-root" id="locSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Location">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><h3>Location</h3><button class="sheet-done" data-close type="button">Close</button></div>
+    <div class="about">
+      <h2 style="font-size:22px">Allow location</h2>
+      <p id="locNote" style="text-align:center"></p>
+      <p>Prayer times and the Qibla need to know where you are. If permission was denied, turn it back on:</p>
+      <div class="group">
+        <div class="row"><span>1. Open Chrome's menu (⋮)<small>Settings, then Site settings, then Location</small></span></div>
+        <div class="row"><span>2. Find this site and choose Allow<small>Installed app: long-press its icon, App info, Permissions, Location</small></span></div>
+        <div class="row"><span>3. Check Android Location is on<small>And that Chrome may use it while you use the app</small></span></div>
+      </div>
+      <button class="primary-btn" id="locRetry" type="button">Try again</button>
+      <button class="secondary-btn" id="locApprox" type="button" style="width:100%;margin-top:10px">Use approximate location</button>
+      <button class="text-button" id="locCity" type="button" style="margin-top:6px">Enter a city instead</button>
+    </div>
+  </div>
+</div>
+
 <div id="rotateGuard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Turn your phone upright</div>
 
 <noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Hifz Teacher.</p></noscript>
-<script src="./activity.js?v=17"></script>
-<script src="./names.js?v=17"></script>
-<script src="./matcher.js?v=17"></script>
-<script src="./ambience.js?v=17"></script>
-<script src="./script.js?v=17"></script>
-<script src="./extras.js?v=17"></script>
-<script src="./prayer.js?v=17"></script>
-<script src="./azkar.js?v=17"></script>
-<script src="./home.js?v=17"></script>
+<script src="./activity.js?v=18"></script>
+<script src="./names.js?v=18"></script>
+<script src="./matcher.js?v=18"></script>
+<script src="./ambience.js?v=18"></script>
+<script src="./script.js?v=18"></script>
+<script src="./platform.js?v=18"></script>
+<script src="./extras.js?v=18"></script>
+<script src="./prayer.js?v=18"></script>
+<script src="./azkar.js?v=18"></script>
+<script src="./home.js?v=18"></script>
+<script src="./premium.js?v=18"></script>
+<script src="./updates.js?v=18"></script>
 </body>
 </html>

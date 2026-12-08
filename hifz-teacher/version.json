@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "build": 8,
+  "minSupportedBuild": 1,
+  "storeMinBuild": 1,
+  "message": "A new version of Nur-l-Qur'an is ready.",
+  "released": "2026-12",
+  "storeUrls": { "android": "", "ios": "" }
+}

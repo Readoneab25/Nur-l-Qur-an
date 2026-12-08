@@ -624,6 +624,7 @@ function setPlaying(flag) {
   document.body.classList.toggle("is-playing", flag);
   if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
   syncAmbience();
+  if (window.syncReadPlay) window.syncReadPlay();
 }
 
 /* ----- reciters ----- */
@@ -644,7 +645,9 @@ function ensureReciterOption(item) {
 }
 /* The MP3Quran library adds 200+ more reciters (Hafs). Not every reciter has all 114 Surahs. */
 async function loadMp3Quran() {
-  if (mqLoaded || !navigator.onLine) return; mqLoaded = true;
+  if (mqLoaded || !navigator.onLine) return;
+  if (window.Premium && !Premium.can("fullLibrary")) { safeText($("audioStatus"), "Plus unlocks 200+ more reciters."); return; }
+  mqLoaded = true;
   try {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     const r = await fetch("https://www.mp3quran.net/api/v3/reciters?language=eng&rewaya=1", { signal: ctl.signal });
@@ -818,6 +821,7 @@ async function downloadCurrent() {
   if (!audioSurah || !currentUrl) { safeText($("audioStatus"), "Choose a Surah first."); return; }
   const url = currentUrl, btn = $("saveOffline"), list = offlineIndex();
   if (list.some(x => x.key === url)) { await removeSaved(url); return; }
+  if (window.Premium && !Premium.allow("offline", list.length)) return;
   if (!navigator.onLine) { safeText($("audioStatus"), "You're offline. Connect to the internet to save this Surah."); return; }
   const sel = $("audioReciter"), label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "Reciter";
   btn.disabled = true;
@@ -880,6 +884,7 @@ function refreshAmbTiles() { document.querySelectorAll("[data-amb]").forEach(b =
 function wireAmbience() {
   document.querySelectorAll("[data-amb]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.amb;
+    if (!ambOn.has(k) && window.Premium && !Premium.allow("ambience", { name: k, active: [...ambOn] })) return;
     if (!window.Ambience || !window.Ambience.context()) { safeText($("audioStatus"), "This browser can't play background sounds."); return; }
     if (ambOn.has(k)) ambOn.delete(k); else ambOn.add(k);
     refreshAmbTiles(); syncAmbience();
@@ -895,6 +900,7 @@ function wireAmbience() {
 
 /* ----- loading and playing ----- */
 async function loadAudioSurah(n, autoplay = false, saved = null) {
+  window.resumePending = null;
   const sel = $("audioReciter");
   if (saved) { ensureReciterOption(saved); sel.value = saved.reciter; }
   const reciterValue = sel.value;
@@ -970,6 +976,7 @@ function stopSurahAudio() {
 }
 function toggleAudio() {
   if (window.Ambience) window.Ambience.context();
+  if (window.resumePending) { const l = window.resumePending; window.resumePending = null; pendingSeek = l.t || 0; loadAudioSurah(l.n, true, { reciter: l.reciter, label: l.label, key: l.key }); return; }
   if (!audioSurah) { loadAudioSurah($("audioSurah").value, true); return; }
   if (audioEl.paused) playLoadedAudio(); else { audioEl.pause(); setPlaying(false); }
 }
@@ -1036,7 +1043,11 @@ function setupPwa() {
   if ("serviceWorker" in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadController && !reloaded && !listening) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded) return;
+      if (listening || audioPlaying) { window.dispatchEvent(new Event("updatepending")); return; }
+      reloaded = true; location.reload();
+    });
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Offline shell registration failed", err)));
   }
   const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -1137,6 +1148,8 @@ function updateNet() { const off = !navigator.onLine; document.body.classList.to
 window.addEventListener("online", updateNet); window.addEventListener("offline", updateNet); updateNet();
 function onPresetChange() {
   const v = $("soundPreset").value;
+  if (window.Premium && !Premium.allow("enhancer", v)) { $("soundPreset").value = $("soundPreset").dataset.prev || "off"; return; }
+  $("soundPreset").dataset.prev = v;
   if (!audioSurah || !currentUrl) return;
   const active = !!audioEl._eq;
   if (v !== "off" && active) { applyPreset(v); return; }

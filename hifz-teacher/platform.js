@@ -1,0 +1,88 @@
+"use strict";
+/* Platform bridge.
+   Everything the browser restricts (exact alarms, reliable location, background audio, store links)
+   goes through here. In the browser we use the best web equivalent. When the app is wrapped with
+   Capacitor, the same calls use native plugins, so no feature code has to change. */
+(function (root) {
+  const cap = root.Capacitor;
+  const native = !!(cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform());
+  const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
+  const CONFIG = {
+    version: "1.0.0",
+    build: 8,
+    storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
+    adhanSound: "adhan"                    /* raw resource name for native notifications */
+  };
+
+  /* ----- location ----- */
+  async function getLocation() {
+    const geo = plugin("Geolocation");
+    if (native && geo) {
+      try { const perm = await geo.requestPermissions(); if (perm.location === "denied") throw Object.assign(new Error("denied"), { code: 1 });
+        const p = await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000 }); return { latitude: p.coords.latitude, longitude: p.coords.longitude }; }
+      catch (e) { if (!e.code) e.code = /denied/i.test(String(e.message)) ? 1 : 2; throw e; }
+    }
+    return new Promise((res, rej) => {
+      if (!navigator.geolocation) return rej(Object.assign(new Error("Location isn't available on this device."), { code: 2 }));
+      navigator.geolocation.getCurrentPosition(p => res({ latitude: p.coords.latitude, longitude: p.coords.longitude }), e => rej(Object.assign(new Error(e.message || "location"), { code: e.code || 2 })), { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
+    });
+  }
+  /* Approximate position from the network, no permission needed (city-level accuracy). */
+  async function approximateLocation() {
+    const tries = [
+      async () => { const j = await (await fetch("https://get.geojs.io/v1/ip/geo.json")).json(); return { latitude: Number(j.latitude), longitude: Number(j.longitude), label: [j.city, j.country].filter(Boolean).join(", ") }; },
+      async () => { const j = await (await fetch("https://ipwho.is/")).json(); if (!j.success) throw Error("lookup failed"); return { latitude: Number(j.latitude), longitude: Number(j.longitude), label: [j.city, j.country].filter(Boolean).join(", ") }; }
+    ];
+    for (const t of tries) { try { const r = await t(); if (isFinite(r.latitude) && isFinite(r.longitude)) return r; } catch (_) {} }
+    throw new Error("Couldn't work out an approximate location. Check your connection.");
+  }
+  async function locationState() {
+    try {
+      if (native && plugin("Geolocation")) { const p = await plugin("Geolocation").checkPermissions(); return p.location; }
+      if (navigator.permissions) return (await navigator.permissions.query({ name: "geolocation" })).state;
+    } catch (_) {}
+    return "unknown";
+  }
+
+  /* ----- prayer alarms: real on native, a no-op on the web (calendar export is the web fallback) ----- */
+  async function schedulePrayerAlarms(items) {
+    const ln = plugin("LocalNotifications");
+    if (!native || !ln) return false;
+    try {
+      await ln.requestPermissions();
+      const pending = await ln.getPending(); if (pending.notifications && pending.notifications.length) await ln.cancel({ notifications: pending.notifications });
+      await ln.schedule({ notifications: items.map(i => ({ id: i.id, title: i.title, body: i.body, schedule: { at: i.at, allowWhileIdle: true }, sound: CONFIG.adhanSound + ".wav", channelId: "adhan" })) });
+      return true;
+    } catch (_) { return false; }
+  }
+  async function cancelPrayerAlarms() {
+    const ln = plugin("LocalNotifications");
+    if (!native || !ln) return;
+    try { const p = await ln.getPending(); if (p.notifications && p.notifications.length) await ln.cancel({ notifications: p.notifications }); } catch (_) {}
+  }
+
+  /* ----- small device helpers ----- */
+  function haptic(kind) {
+    const h = plugin("Haptics");
+    if (native && h) { try { h.impact({ style: kind === "heavy" ? "HEAVY" : "LIGHT" }); return; } catch (_) {} }
+    if (navigator.vibrate) { try { navigator.vibrate(kind === "heavy" ? 40 : 8); } catch (_) {} }
+  }
+  async function share(data) {
+    const s = plugin("Share");
+    if (native && s) { try { await s.share(data); return true; } catch (_) { return false; } }
+    if (navigator.share) { try { await navigator.share(data); return true; } catch (_) { return false; } }
+    return false;
+  }
+  function openExternal(url) {
+    const b = plugin("Browser");
+    if (native && b) { try { b.open({ url }); return; } catch (_) {} }
+    root.open(url, "_blank", "noopener");
+  }
+  function openStore() {
+    const url = native && cap.getPlatform() === "ios" ? CONFIG.storeUrls.ios : CONFIG.storeUrls.android;
+    if (url) { openExternal(url); return true; }
+    return false;
+  }
+
+  root.Platform = Object.assign({ isNative: native, platform: native ? cap.getPlatform() : "web", getLocation, approximateLocation, locationState, schedulePrayerAlarms, cancelPrayerAlarms, haptic, share, openExternal, openStore }, CONFIG);
+})(typeof window !== "undefined" ? window : globalThis);

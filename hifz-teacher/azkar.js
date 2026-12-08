@@ -19,14 +19,25 @@
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   let data = null, current = "", progress = {};
 
+  /* The dataset carries stray escape text (a literal backslash-n and commas). Clean it for display. */
+  function cleanText(t) {
+    return String(t == null ? "" : t)
+      .replace(/\\r\\n|\\n|\\r/g, "\n")
+      .replace(/\\"/g, '"')
+      .replace(/\r\n|\r/g, "\n")
+      .replace(/\n\s*[,،]\s*(?=\S)/g, "\n")
+      .replace(/^[\s",]+|[\s",]+$/g, "")
+      .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
   function normalize(raw) {
     const out = {};
     const push = (cat, it) => {
       if (!it || typeof it !== "object") return;
-      const text = it.content || it.text || it.zekr || it.arabic || "";
-      if (!String(text).trim() || it.category === "stop") return;
+      const text = cleanText(it.content || it.text || it.zekr || it.arabic || "");
+      if (!text || it.category === "stop") return;
       const d = it.description;
-      (out[cat] = out[cat] || []).push({ text: String(text).trim(), count: parseInt(it.count, 10) || 1, ref: it.reference || "", desc: typeof d === "string" ? d : (d && d.arabic) || "" });
+      (out[cat] = out[cat] || []).push({ text, count: parseInt(it.count, 10) || 1, ref: cleanText(it.reference || ""), desc: cleanText(typeof d === "string" ? d : (d && d.arabic) || "") });
     };
     if (Array.isArray(raw)) raw.forEach(it => push(it && it.category || "Adhkar", it));
     else if (raw && typeof raw === "object") Object.keys(raw).forEach(k => { const v = raw[k]; if (Array.isArray(v)) v.forEach(it => push(it && it.category || k, it)); });
@@ -134,6 +145,6 @@
     window.addEventListener("pagehide", flushLog);
     renderT();
   }
-  window.Azkar = { normalize, show, ESSENTIALS };
+  window.Azkar = { normalize, show, ESSENTIALS, cleanText };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
 })();

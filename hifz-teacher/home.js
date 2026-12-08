@@ -100,7 +100,7 @@
     on("contListen", () => { if (!resumeListen(true)) goPage("audioPage"); else goPage("audioPage"); });
     on("contRead", () => { if (!resumeRead()) goPage("readPage"); });
     on("homeNewPlaylist", () => newPlaylist());
-    document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", () => { range = b.dataset.range; renderActivity(); }));
+    document.querySelectorAll("[data-range]").forEach(b => b.addEventListener("click", () => { if (b.dataset.range === "months" && window.Premium && !Premium.allow("history", "months")) return; range = b.dataset.range; renderActivity(); }));
     document.addEventListener("pagechange", e => { if (e.detail === "homePage") { renderAll(); renderAyah(); } });
     ["activity", "favschange", "playlistschange"].forEach(ev => document.addEventListener(ev, () => { if (currentPage === "homePage") renderAll(); }));
     document.addEventListener("appready", () => { renderAll(); renderAyah(); });

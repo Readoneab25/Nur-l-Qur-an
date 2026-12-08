@@ -42,12 +42,6 @@
   const methodId = () => S.method === "auto" ? guessMethod(S.lat, S.lon, tzName()) : Number(S.method);
 
   /* ---------- location ---------- */
-  function getPosition() {
-    return new Promise((res, rej) => {
-      if (!navigator.geolocation) return rej(new Error("Location isn't available on this device."));
-      navigator.geolocation.getCurrentPosition(p => res(p.coords), e => rej(new Error(e.code === 1 ? "Location permission was denied. You can enter a city instead." : "Could not get your location.")), { enableHighAccuracy: false, timeout: 15000, maximumAge: 3600000 });
-    });
-  }
   async function reverseLabel(lat, lon) {
     try {
       const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=en&lat=" + lat + "&lon=" + lon);
@@ -59,11 +53,23 @@
   async function useMyLocation() {
     status("Finding your location…");
     try {
-      const c = await getPosition();
-      S.lat = c.latitude; S.lon = c.longitude; S.label = (await reverseLabel(c.latitude, c.longitude)) || "Your location";
+      const st = await Platform.locationState();
+      if (st === "denied") { status(""); showLocationHelp(); return; }
+      const c = await Platform.getLocation();
+      S.lat = c.latitude; S.lon = c.longitude; S.approx = false; S.label = (await reverseLabel(c.latitude, c.longitude)) || "Your location";
       save(); status(""); await refresh(true);
+    } catch (e) { status(""); showLocationHelp(e && e.code === 1 ? "" : "Couldn't get a GPS fix. You can use an approximate location instead."); }
+  }
+  async function useApprox() {
+    closeLocSheet(); status("Finding your approximate location…");
+    try {
+      const c = await Platform.approximateLocation();
+      S.lat = c.latitude; S.lon = c.longitude; S.label = (c.label || "Approximate location") + " (approximate)"; S.approx = true;
+      save(); status("Approximate location set from your network. Use GPS for exact times."); await refresh(true);
     } catch (e) { status(e.message); }
   }
+  function showLocationHelp(note) { put("locNote", note || ""); const s = el("locSheet"); if (s && s.hidden) openSheet(s); }
+  function closeLocSheet() { const s = el("locSheet"); if (s && !s.hidden) closeSheet(s); }
   async function useCity(text) {
     const parts = String(text || "").split(",").map(s => s.trim()).filter(Boolean);
     if (parts.length < 2) { status("Please enter city and country, for example: Lagos, Nigeria"); return; }
@@ -113,8 +119,20 @@
     if (refreshing) return; refreshing = true;
     try { P = await compute(); if (!P && S.lat != null) status(navigator.onLine ? "Couldn't load prayer times. Try again shortly." : "You're offline and these times aren't saved yet. Connect once to download them."); else if (P) status(""); }
     finally { refreshing = false; }
-    render();
+    render(); scheduleNative();
     if (S.lat != null && navigator.onLine) { const n = new Date(); getMonth(n.getFullYear(), n.getMonth() + 2 > 12 ? 1 : n.getMonth() + 2).catch(() => {}); }
+  }
+  /* Real app only: hand the next 7 days of prayers to the phone's alarm system. */
+  async function scheduleNative() {
+    if (!Platform.isNative || S.lat == null) return;
+    if (!S.master) { Platform.cancelPrayerAlarms(); return; }
+    const items = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() + i);
+      const dt = await dayTimes(d); if (!dt) continue;
+      for (const n of PRAYERS) { const t = dt.t[n]; if (t > new Date() && S.adhan[n]) items.push({ id: Number(String(t.getTime()).slice(-9)), title: n + " prayer", body: "It is time for " + n + (S.label ? " in " + S.label : "") + ".", at: t }); }
+    }
+    Platform.schedulePrayerAlarms(items);
   }
   function hijriText(date) {
     const adj = Number(S.hijri) || 0;
@@ -140,7 +158,7 @@
         if (n !== "Sunrise") {
           const lab = document.createElement("label"); lab.className = "switch-inline";
           const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!S.adhan[n]; cb.setAttribute("aria-label", "Adhan for " + n);
-          cb.addEventListener("change", () => { S.adhan[n] = cb.checked; save(); });
+          cb.addEventListener("change", () => { S.adhan[n] = cb.checked; save(); scheduleNative(); });
           lab.append(cb); row.classList.add("switch"); row.append(lab);
         }
         list.append(row);
@@ -251,7 +269,7 @@
     else if ((e.absolute || e.type === "deviceorientationabsolute") && typeof e.alpha === "number") h = (360 - e.alpha) % 360;
     if (h !== null) { heading = h; renderQibla(); }
   }
-  function startCompass() { if (compassOn) return; compassOn = true; window.addEventListener("deviceorientationabsolute", onOrient, true); window.addEventListener("deviceorientation", onOrient, true); }
+  function startCompass() { if (compassOn) return; compassOn = true; heading = null; setTimeout(() => { if (compassOn && heading == null) put("qiblaStatus", "No compass data yet. Hold the phone flat and away from metal. If asked, allow Motion sensors for this site."); }, 3500); window.addEventListener("deviceorientationabsolute", onOrient, true); window.addEventListener("deviceorientation", onOrient, true); }
   function stopCompass() { if (!compassOn) return; compassOn = false; window.removeEventListener("deviceorientationabsolute", onOrient, true); window.removeEventListener("deviceorientation", onOrient, true); }
   async function enableCompass() {
     try {
@@ -284,13 +302,16 @@
   function wire() {
     const on = (id, ev, fn) => { const n = el(id); if (n) n.addEventListener(ev, fn); };
     on("prLocate", "click", useMyLocation); on("qiblaLocate", "click", useMyLocation);
+    on("locRetry", "click", () => { closeLocSheet(); setTimeout(useMyLocation, 450); });
+    on("locApprox", "click", useApprox);
+    on("locCity", "click", () => { closeLocSheet(); setTimeout(() => askText("Enter your city and country", "Lagos, Nigeria", useCity), 450); });
     on("prCity", "click", () => askText("Enter your city and country", "Lagos, Nigeria", useCity));
     on("qiblaEnable", "click", enableCompass);
     on("prMethod", "change", e => { S.method = e.target.value; save(); refresh(true); });
     on("prSchool", "change", e => { S.school = Number(e.target.value); save(); refresh(true); });
-    on("prVoice", "change", e => { S.voice = e.target.value; save(); });
+    on("prVoice", "change", e => { if (window.Premium && !Premium.allow("adhanVoice", e.target.value)) { e.target.value = S.voice; return; } S.voice = e.target.value; save(); });
     on("prHijri", "change", e => { S.hijri = Number(e.target.value); save(); render(); });
-    on("prMaster", "change", e => { S.master = e.target.checked; save(); });
+    on("prMaster", "change", e => { S.master = e.target.checked; save(); scheduleNative(); });
     on("prPreview", "click", () => playAdhan("Adhan preview"));
     on("prSaveAdhan", "click", async () => {
       const v = ADHANS.find(a => a[0] === S.voice) || ADHANS[0];

@@ -89,7 +89,8 @@
   window.playQueue = function (items, idx) { if (!items.length) return; queue = { items, index: idx || 0 }; playItem(items[queue.index]); goPage("audioPage"); };
   window.queueNext = function () { if (!queue || queue.index >= queue.items.length - 1) { queue = null; return false; } queue.index++; playItem(queue.items[queue.index]); return true; };
   window.playPlaylist = id => { const p = playlists().find(x => x.id === id); if (p) playQueue(p.items.slice(), 0); };
-  function newPlaylist(then) { askText("Name your playlist", "e.g. Morning Surahs", name => { const l = playlists(); const p = { id: "p" + Date.now(), name, items: [] }; l.push(p); savePl(l); if (then) then(p); }); }
+  function newPlaylist(then) {
+    if (window.Premium && !Premium.allow("playlists", playlists().length)) return; askText("Name your playlist", "e.g. Morning Surahs", name => { const l = playlists(); const p = { id: "p" + Date.now(), name, items: [] }; l.push(p); savePl(l); if (then) then(p); }); }
   function addToPlaylist() {
     const item = currentItem();
     if (!item) { safeText($("audioStatus"), "Play or select a Surah first."); return; }
@@ -194,6 +195,13 @@
     put0("storageInfo", list.length ? list.length + " saved recitations · " + formatSize(used) : "No saved recitations");
   }
 
+  function readSurahPlaying() { return !!(audioPlaying && audioSurah && audioSurah.number === Number($("readSurah").value)); }
+  window.syncReadPlay = function () {
+    const b = el("rdPlay"); if (!b) return;
+    const p = readSurahPlaying();
+    b.innerHTML = p ? ICON_PAUSE : ICON_PLAY; b.setAttribute("aria-label", p ? "Pause" : "Play this Surah");
+  };
+
   /* ---------- wiring ---------- */
   function wire() {
     const on = (id, ev, fn) => { const n = el(id); if (n) n.addEventListener(ev, fn); };
@@ -203,7 +211,13 @@
     on("rdMinus", "click", () => cycleSize(-1)); on("rdPlus", "click", () => cycleSize(1));
     on("rdTrans", "click", () => { const c = $("translationToggle"); c.checked = !c.checked; c.dispatchEvent(new Event("change", { bubbles: true })); });
     on("rdTop", "click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-    on("rdPlay", "click", () => { const n = Number($("readSurah").value); $("audioSurah").value = String(n); goPage ? (loadAudioSurah(n, true), safeText($("audioStatus"), "Playing while you read.")) : 0; });
+    on("rdPlay", "click", () => {
+      const n = Number($("readSurah").value);
+      if (readSurahPlaying()) { audioEl.pause(); return; }
+      if (audioSurah && audioSurah.number === n && currentUrl && audioEl.paused && audioEl.getAttribute("src")) { playLoadedAudio(); return; }
+      $("audioSurah").value = String(n); loadAudioSurah(n, true);
+    });
+    $("readSurah").addEventListener("change", () => window.syncReadPlay());
     on("settingsBtn", "click", () => { refreshStorage(); openSheet(el("settingsSheet")); });
     on("themeMode", "change", () => { cache.set("opt-themeMode", $("themeMode").value); applyTheme(); });
     on("aboutFromSettings", "click", () => { closeSheet(el("settingsSheet")); setTimeout(() => openSheet(el("aboutSheet")), 380); });
@@ -224,16 +238,26 @@
       document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x.dataset.page === (sub ? "morePage" : id)));
       if (id === "readPage") { updateReadDock(visibleAyah()); setTimeout(applyReadRestore, 120); }
     });
-    refreshFavs(); refreshPlaylists();
+    refreshFavs(); refreshPlaylists(); window.syncReadPlay();
   }
   /* called once the Surah list is ready */
   window.afterInit = function () {
     const l = json("listen-last", null);
-    if (l && navigator.onLine) { try { pendingSeek = l.t || 0; $("audioSurah").value = String(l.n); loadAudioSurah(l.n, false, { reciter: l.reciter, label: l.label, key: l.key }); } catch (_) {} }
+    if (l) {
+      /* Show where you stopped, but never start playing by itself. */
+      ensureReciterOption(l); $("audioReciter").value = l.reciter; rebuildAudioSurahs();
+      window.resumePending = l;
+      const s = surahs.find(x => x.number === l.n);
+      if (s) {
+        audioSurah = s; $("audioSurah").value = String(l.n);
+        safeText($("audioNowTitle"), s.englishName + " • " + s.name);
+        safeText($("audioNowMeta"), l.label + " · tap play to continue at " + formatTime(l.t || 0));
+        safeText($("audioCurrentTime"), formatTime(l.t || 0));
+      }
+    } else rebuildAudioSurahs();
     const r = json("read-last", null);
     if (r && Number($("readSurah").value) !== r.n) { $("readSurah").value = String(r.n); openReaderSurah(r.n).then(() => { pendingRead = r.i || 0; }); }
     else if (r) pendingRead = r.i || 0;
-    rebuildAudioSurahs();
     document.dispatchEvent(new CustomEvent("appready"));
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
