@@ -112,7 +112,7 @@ async function getSurah(n, edition = "quran-uthmani") {
 }
 
 /* ---------- settings ---------- */
-const PERSIST_CHECKS = ["hideText", "vibrationToggle", "autoScroll", "localToggle", "translationToggle", "readerLarge", "audioRepeat", "audioAutoNext", "ambFollow"];
+const PERSIST_CHECKS = ["hideText", "vibrationToggle", "autoScroll", "localToggle", "translationToggle", "readerLarge", "audioRepeat", "audioAutoNext", "ambFollow", "glowToggle"];
 const PERSIST_SELECTS = ["matchMode", "recLang", "engineMode", "textSize", "audioSpeed", "soundPreset"];
 function applyTextSize() { const v = { s: 0.88, m: 1, l: 1.18, xl: 1.4 }[$("textSize").value] || 1; document.documentElement.style.setProperty("--ms", v); }
 function applySpeed() { const r = Number($("audioSpeed").value) || 1; audioEl.defaultPlaybackRate = r; audioEl.playbackRate = r; }
@@ -156,6 +156,24 @@ function makeWordMap() {
     if (b.every((sk, i) => hifzWords[i].sk === sk)) for (let i = 0; i < 4; i++) hifzWords[i].optional = true;
   }
 }
+/* Remember missed (red) and uncertain (yellow) words so they survive pause, closing the app and coming back. */
+function saveMarks() {
+  if (!currentHifz) return;
+  try { cache.set("marks-" + currentHifz.number, JSON.stringify({ f: [...flaggedWords], t: [...tentativeWords], a: alerts })); } catch (_) {}
+}
+function loadMarks(n) {
+  try {
+    const m = JSON.parse(cache.get("marks-" + n) || "null"); if (!m) return false;
+    const ok = i => Number.isInteger(i) && i >= 0 && i < hifzWords.length;
+    (m.f || []).filter(ok).forEach(i => flaggedWords.add(i));
+    (m.t || []).filter(ok).forEach(i => tentativeWords.add(i));
+    alerts = Number(m.a) || 0;
+    return flaggedWords.size + tentativeWords.size > 0;
+  } catch (_) { return false; }
+}
+function revealHifzCards(show) {
+  ["hifzHeardCard", "hifzMushafCard"].forEach(id => { const c = $(id); if (c) c.hidden = !show; });
+}
 function resetProgress() {
   hifzCursor = 0; alerts = 0; mismatchStreak = 0; sameWordAlerts = 0; lastAlertCursor = -1;
   confirmedWords = new Set(); tentativeWords = new Set(); flaggedWords = new Set();
@@ -169,6 +187,10 @@ async function openHifzSurah(n) {
     makeWordMap(); resetProgress();
     const saved = Number(cache.get("progress-" + n));
     if (saved > 0 && saved < hifzWords.length) { hifzCursor = saved; for (let i = 0; i < saved; i++) confirmedWords.add(i); seg.startCursor = saved; }
+    const hadMarks = loadMarks(n);
+    for (const i of flaggedWords) confirmedWords.delete(i);
+    for (const i of tentativeWords) confirmedWords.delete(i);
+    revealHifzCards(saved > 0 || hadMarks);
     safeText($("hifzTitle"), currentHifz.englishName + " • " + currentHifz.name);
     renderHifz(); updateHifzProgress();
     safeText($("hifzStatus"), "Surah loaded. Start continuous listening when ready.");
@@ -238,6 +260,7 @@ function syncDock() {
 function updateHifzProgress() {
   showExpectedWord(); syncDock();
   if (currentHifz) cache.set("progress-" + currentHifz.number, String(hifzCursor));
+  saveMarks();
   const total = hifzWords.length, pct = total ? Math.round(hifzCursor / total * 100) : 0;
   safeText($("hifzPercent"), pct + "%");
   if (currentHifz) cache.set("hifz-last", JSON.stringify({ n: currentHifz.number, name: currentHifz.englishName, pct }));
@@ -347,7 +370,7 @@ function skipWord() {
 }
 function restartSurah() {
   const was = listening;
-  resetProgress(); if (currentHifz) cache.set("progress-" + currentHifz.number, "0"); paintAll(); updateHifzProgress();
+  resetProgress(); if (currentHifz) { cache.set("progress-" + currentHifz.number, "0"); cache.set("marks-" + currentHifz.number, "null"); } paintAll(); updateHifzProgress();
   safeText($("heardText"), "Your recognised words will appear here.");
   safeText($("heardFeedback"), "Confirmed words appear here.");
   safeText($("hifzStatus"), was ? "Started over. Keep reciting." : "Started over. Start listening when ready.");
@@ -496,6 +519,9 @@ function startListening() {
   if (!useQuran && !gateOk && cache.get("gateOff") !== "1") { openSheet($("gateSheet")); return; }
   if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by this browser speech-recognition service. Reconnect and try again."); return; }
   audioEl.pause();
+  revealHifzCards(true);
+  if (window.Ambience) { try { Ambience.apply([], false); } catch (_) {} }
+  if (window.Platform && Platform.focusMode) Platform.focusMode(true);
   const probe = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!useQuran && !probe) { safeText($("hifzStatus"), "Your browser does not support speech recognition. Use a recent Chrome-based browser."); return; }
   recognitionGeneration++; lastFinalIndex = -1; mismatchStreak = 0; restartFailures = 0; networkErrors = 0;
@@ -524,7 +550,8 @@ function stopListening() {
   const old = recognition; recognition = null;
   if (old) { old.onend = null; old.onresult = null; old.onerror = null; try { old.abort(); } catch (_) {} }
   if (localEngine) { try { localEngine.stop(); } catch (_) {} localEngine = null; }
-  releaseScreen();
+  releaseScreen(); saveMarks();
+  if (wasListening && window.Platform && Platform.focusMode) Platform.focusMode(false);
   document.body.classList.remove("is-listening");
   if ($("startHifz")) $("startHifz").disabled = false;
   if ($("stopHifz")) $("stopHifz").disabled = true;
@@ -624,6 +651,7 @@ function setPlaying(flag) {
   document.body.classList.toggle("is-playing", flag);
   if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
   syncAmbience();
+  if (flag) startGlow(); else glowReset();
   if (window.syncReadPlay) window.syncReadPlay();
 }
 
@@ -731,8 +759,36 @@ function buildChain(ctx) {
   const hp = f("highpass", 40), low = f("lowshelf", 110), mud = f("peaking", 300, 1), pres = f("peaking", 3200, 1), air = f("highshelf", 9000);
   const comp = ctx.createDynamicsCompressor(), out = ctx.createGain();
   hp.connect(low); low.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(out); out.connect(ctx.destination);
-  return { input: hp, hp, low, mud, pres, air, comp, out };
+  const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; comp.connect(an); /* listen-only tap for the glow */
+  return { input: hp, hp, low, mud, pres, air, comp, out, an };
 }
+/* Voice-reactive glow: loudness drives how bright the background is, the voice's "brightness" (spectral
+   centroid, a good stand-in for pitch) shifts its colour. Runs only while audio plays, tab visible. */
+let glowRaf = 0, glowLast = 0, glowBins = null;
+const glowOn = () => { const t = $("glowToggle"); return (!t || t.checked) && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); };
+function glowFrame(t) {
+  glowRaf = 0;
+  if (!audioPlaying || document.hidden || !glowOn() || !audioChain || !audioChain.an) { glowReset(); return; }
+  glowRaf = requestAnimationFrame(glowFrame);
+  if (t - glowLast < 40) return; glowLast = t;
+  const an = audioChain.an; if (!glowBins || glowBins.length !== an.frequencyBinCount) glowBins = new Uint8Array(an.frequencyBinCount);
+  an.getByteFrequencyData(glowBins);
+  let sum = 0, wsum = 0; const n = glowBins.length;
+  for (let i = 2; i < n; i++) { const v = glowBins[i]; sum += v; wsum += v * i; }
+  const energy = Math.min(1, sum / (n * 110)), centroid = sum > 0 ? wsum / sum / n : 0;
+  const pitch = Math.max(0, Math.min(1, (centroid - 0.02) / 0.2));
+  const amb = document.querySelector(".ambient"); if (!amb) return;
+  const p = parseFloat(amb.style.getPropertyValue("--pitch")) || 0, e = parseFloat(amb.style.getPropertyValue("--energy")) || 0;
+  amb.style.setProperty("--energy", (e + (energy - e) * 0.45).toFixed(3));
+  amb.style.setProperty("--pitch", (p + (pitch - p) * 0.25).toFixed(3));
+}
+function glowReset() { const amb = document.querySelector(".ambient"); if (amb) { amb.classList.remove("reactive"); amb.style.removeProperty("--energy"); amb.style.removeProperty("--pitch"); } }
+function startGlow() {
+  if (glowRaf || !glowOn() || !audioChain || !audioChain.an) return;
+  const amb = document.querySelector(".ambient"); if (amb) amb.classList.add("reactive");
+  glowRaf = requestAnimationFrame(glowFrame);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && audioPlaying) startGlow(); });
 function applyPreset(name) {
   const p = PRESETS[name]; if (!p || !audioChain) return;
   audioChain.hp.frequency.value = p.hp; audioChain.low.gain.value = p.low; audioChain.mud.gain.value = p.mud;
@@ -820,7 +876,7 @@ function refreshSaveButton() {
 async function downloadCurrent() {
   if (!audioSurah || !currentUrl) { safeText($("audioStatus"), "Choose a Surah first."); return; }
   const url = currentUrl, btn = $("saveOffline"), list = offlineIndex();
-  if (list.some(x => x.key === url)) { await removeSaved(url); return; }
+  if (list.some(x => x.key === url)) { const it = list.find(x => x.key === url); confirmRemoveSaved(it); return; }
   if (window.Premium && !Premium.allow("offline", list.length)) return;
   if (!navigator.onLine) { safeText($("audioStatus"), "You're offline. Connect to the internet to save this Surah."); return; }
   const sel = $("audioReciter"), label = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : "Reciter";
@@ -851,26 +907,47 @@ async function downloadCurrent() {
   }
   btn.disabled = false; refreshSaveButton(); renderDownloads();
 }
+function confirmRemoveSaved(item) {
+  const name = item ? item.name + (item.label ? " \u00B7 " + String(item.label).replace(/ \(\d+ Surahs\)$/, "") : "") : "this recitation";
+  if (window.confirmAction) confirmAction("Remove from offline?", name + " will be deleted from this phone (" + formatSize((item && item.size) || 0) + "). You can save it again anytime.", "Remove", () => removeSaved(item.key));
+  else removeSaved(item.key);
+}
 async function removeSaved(key) {
   try { const c = await caches.open(AUDIO_CACHE); await c.delete(key); } catch (_) {}
   saveIndex(offlineIndex().filter(x => x.key !== key));
   refreshSaveButton(); renderDownloads();
 }
+function reciterInitials(label) {
+  const w = String(label || "").replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
+  return ((w[0] || "?")[0] + ((w[1] || "")[0] || "")).toUpperCase();
+}
 async function renderDownloads() {
   const root = $("offlineList"); if (!root) return;
-  const list = offlineIndex().sort((a, b) => b.ts - a.ts);
+  const all = offlineIndex().sort((a, b) => b.ts - a.ts);
+  let search = $("offlineSearch");
+  if (!search) {
+    search = document.createElement("input"); search.id = "offlineSearch"; search.type = "search"; search.className = "search-input"; search.placeholder = "Search saved recitations"; search.setAttribute("aria-label", "Search saved recitations"); search.hidden = true;
+    search.addEventListener("input", () => renderDownloads());
+    root.parentNode.insertBefore(search, root);
+    root.classList.add("offline-scroll");
+  }
+  search.hidden = all.length < 6;
+  const q = search.hidden ? "" : search.value.trim().toLowerCase();
+  const list = q ? all.filter(x => [x.name, x.ar, x.label, String(x.surah)].some(v => String(v || "").toLowerCase().includes(q))) : all;
   root.replaceChildren();
-  let used = list.reduce((a, x) => a + (x.size || 0), 0);
-  safeText($("offlineInfo"), list.length ? list.length + " saved · " + formatSize(used) + " on this phone. Plays without internet." : "Nothing saved yet. Open a Surah and tap Save for offline.");
+  const used = all.reduce((a, x) => a + (x.size || 0), 0);
+  safeText($("offlineInfo"), all.length ? all.length + " saved \u00B7 " + formatSize(used) + " on this phone. Plays without internet." : "Nothing saved yet. Open a Surah and tap Save for offline.");
+  if (all.length && !list.length) { const p = document.createElement("p"); p.className = "subtle"; p.textContent = "No saved recitation matches \u201C" + q + "\u201D."; root.append(p); }
   list.forEach(item => {
     const row = document.createElement("div"); row.className = "playlist-item";
-    const label = document.createElement("span"); label.textContent = item.surah + ". " + item.name + " · " + String(item.label || "").replace(/ \(\d+ Surahs\)$/, "") + " · " + formatSize(item.size || 0);
+    const av = document.createElement("span"); av.className = "rc-avatar"; av.textContent = reciterInitials(item.label); av.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span"); label.className = "offline-label"; label.textContent = item.surah + ". " + item.name + " \u00B7 " + String(item.label || "").replace(/ \(\d+ Surahs\)$/, "") + " \u00B7 " + formatSize(item.size || 0);
     const box = document.createElement("span"); box.className = "item-actions";
     const play = document.createElement("button"); play.type = "button"; play.textContent = "\u25B6\uFE0E"; play.setAttribute("aria-label", "Play " + item.name);
     play.addEventListener("click", () => { $("audioSurah").value = String(item.surah); loadAudioSurah(item.surah, true, item); });
     const del = document.createElement("button"); del.type = "button"; del.className = "ghost"; del.textContent = "\u2715"; del.setAttribute("aria-label", "Remove " + item.name);
-    del.addEventListener("click", () => removeSaved(item.key));
-    box.append(play, del); row.append(label, box); root.append(row);
+    del.addEventListener("click", () => confirmRemoveSaved(item));
+    box.append(play, del); row.append(av, label, box); root.append(row);
   });
 }
 
@@ -911,6 +988,7 @@ async function loadAudioSurah(n, autoplay = false, saved = null) {
     return;
   }
   lastReciter = reciterValue;
+  document.dispatchEvent(new CustomEvent("reciterchange"));
   stopSurahAudio();
   const generation = ++audioLoadGeneration;
   audioSurah = surahs.find(s => s.number === Number(n)); if (!audioSurah) return;
@@ -992,7 +1070,7 @@ bindAudio(audioEl);
 /* ---------- wiring ---------- */
 $("hifzSurah").addEventListener("change", e => { cache.set("sel-hifzSurah", e.target.value); openHifzSurah(e.target.value); });
 $("readSurah").addEventListener("change", e => { cache.set("sel-readSurah", e.target.value); openReaderSurah(e.target.value); });
-$("audioSurah").addEventListener("change", e => { cache.set("sel-audioSurah", e.target.value); loadAudioSurah(e.target.value); });
+$("audioSurah").addEventListener("change", e => { if (window.leaveQueue) leaveQueue(); cache.set("sel-audioSurah", e.target.value); loadAudioSurah(e.target.value); });
 $("audioReciter").addEventListener("change", () => {
   cache.set("reciter", $("audioReciter").value);
   const rv = $("audioReciter").value;
@@ -1030,8 +1108,8 @@ $("namesSearch").addEventListener("input", e => {
   renderNames(namesOfAllah.filter(n => [n.arabic, n.transliteration, n.meaning, n.info].some(v => String(v || "").toLowerCase().includes(q))));
 });
 $("audioPlay").addEventListener("click", toggleAudio);
-$("audioPrev").addEventListener("click", () => playAudioIndex((audioSurah ? audioSurah.number : 1) - 2, -1));
-$("audioNext").addEventListener("click", () => playAudioIndex(audioSurah ? audioSurah.number : 0));
+$("audioPrev").addEventListener("click", () => { if (audioEl && audioEl.currentTime > 4) { audioEl.currentTime = 0; return; } if (window.queuePrev && window.queuePrev()) return; playAudioIndex((audioSurah ? audioSurah.number : 1) - 2, -1); });
+$("audioNext").addEventListener("click", () => { if (window.queueNext && window.queueNext()) return; playAudioIndex(audioSurah ? audioSurah.number : 0); });
 window.addEventListener("pagehide", () => { stopListening(); });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && listening) { stopListening(); safeText($("hifzStatus"), "Listening paused because you left this page."); }

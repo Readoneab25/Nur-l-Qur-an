@@ -15,6 +15,19 @@
     input.onkeydown = e => { if (e.key === "Enter") el("textOk").click(); };
     openSheet(root); setTimeout(() => input.focus(), 380);
   };
+  /* ---------- confirmation before anything is deleted ---------- */
+  window.confirmAction = function (title, message, okLabel, cb) {
+    let root = el("confirmSheet");
+    if (!root) {
+      root = document.createElement("div"); root.className = "sheet-root"; root.id = "confirmSheet"; root.hidden = true;
+      root.innerHTML = '<div class="sheet-backdrop" data-close></div><div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><div class="sheet-grab"></div><div class="about"><h2 id="confirmTitle" style="font-size:20px"></h2><p id="confirmMsg" class="subtle" style="margin:8px 0 16px"></p><button class="primary-btn danger-btn" id="confirmOk" type="button"></button><button class="secondary-btn" data-close type="button" style="width:100%;margin-top:10px">Cancel</button></div></div>';
+      document.body.append(root);
+      root.addEventListener("click", ev => { if (ev.target.closest("[data-close]")) closeSheet(root); });
+    }
+    put0("confirmTitle", title); put0("confirmMsg", message); put0("confirmOk", okLabel || "Delete");
+    el("confirmOk").onclick = () => { closeSheet(root); setTimeout(cb, 300); };
+    openSheet(root);
+  };
   function put0(id, t) { const n = el(id); if (n) n.textContent = t; }
   /* items: [{label, sub, selected, onClick, trailing:{label,onClick}}] */
   window.openList = function (title, items, footer) {
@@ -73,6 +86,7 @@
     }
     document.dispatchEvent(new CustomEvent("favschange"));
   }
+  document.addEventListener("reciterchange", () => { try { refreshFavs(); } catch (_) {} });
   window.chooseReciter = function (value, label) {
     const sel = $("audioReciter");
     if (![...sel.options].some(o => o.value === value)) { const o = document.createElement("option"); o.value = value; o.textContent = label; sel.append(o); }
@@ -87,7 +101,10 @@
   let queue = null;
   function playItem(it) { $("audioSurah").value = String(it.surah); loadAudioSurah(it.surah, true, { reciter: it.reciter, label: it.label, key: it.key || audioUrl(it.surah, it.reciter) }); }
   window.playQueue = function (items, idx) { if (!items.length) return; queue = { items, index: idx || 0 }; playItem(items[queue.index]); goPage("audioPage"); };
-  window.queueNext = function () { if (!queue || queue.index >= queue.items.length - 1) { queue = null; return false; } queue.index++; playItem(queue.items[queue.index]); return true; };
+  window.queueNext = function () { if (!queue) return false; if (queue.index >= queue.items.length - 1) { queue = null; return false; } queue.index++; playItem(queue.items[queue.index]); return true; };
+  window.queuePrev = function () { if (!queue) return false; if (queue.index <= 0) return true; queue.index--; playItem(queue.items[queue.index]); return true; };
+  /* Choosing a surah or reciter by hand leaves the playlist, so Next follows the reciter again. */
+  window.leaveQueue = function () { queue = null; };
   window.playPlaylist = id => { const p = playlists().find(x => x.id === id); if (p) playQueue(p.items.slice(), 0); };
   function newPlaylist(then) {
     if (window.Premium && !Premium.allow("playlists", playlists().length)) return; askText("Name your playlist", "e.g. Morning Surahs", name => { const l = playlists(); const p = { id: "p" + Date.now(), name, items: [] }; l.push(p); savePl(l); if (then) then(p); }); }
@@ -103,7 +120,7 @@
     const p = playlists().find(x => x.id === id); if (!p) return;
     const items = p.items.map((it, i) => ({ label: it.surah + ". " + it.name, sub: it.label, onClick: () => playQueue(p.items.slice(), i), trailing: { label: "✕", onClick: () => { const all = playlists(), t = all.find(x => x.id === id); t.items.splice(i, 1); savePl(all); } } }));
     if (p.items.length) items.unshift({ label: "▶ Play all", sub: p.items.length + " items", onClick: () => playQueue(p.items.slice(), 0) });
-    items.push({ label: "Delete playlist", onClick: () => { savePl(playlists().filter(x => x.id !== id)); } });
+    items.push({ label: "Delete playlist", onClick: () => { const pl = playlists().find(x => x.id === id); confirmAction("Delete playlist?", "\u201C" + (pl ? pl.name : "This playlist") + "\u201D will be removed. Your Surahs are not deleted.", "Delete playlist", () => savePl(playlists().filter(x => x.id !== id))); } });
     openList(p.name, items, "This playlist is empty. Add Surahs from the Listen page.");
   }
   window.openPlaylist = openPlaylist;
@@ -221,11 +238,12 @@
     on("settingsBtn", "click", () => { refreshStorage(); openSheet(el("settingsSheet")); });
     on("themeMode", "change", () => { cache.set("opt-themeMode", $("themeMode").value); applyTheme(); });
     on("aboutFromSettings", "click", () => { closeSheet(el("settingsSheet")); setTimeout(() => openSheet(el("aboutSheet")), 380); });
-    on("clearAudio", "click", async e => {
-      const b = e.currentTarget;
-      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Tap again to delete all saved recitations"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Delete saved recitations"; }, 4000); return; }
-      try { await caches.delete(AUDIO_CACHE); } catch (_) {}
-      cache.set("offline-index", "[]"); b.dataset.armed = ""; b.textContent = "Delete saved recitations"; refreshStorage(); renderDownloads(); refreshSaveButton();
+    on("clearAudio", "click", () => {
+      const n = (() => { try { return JSON.parse(cache.get("offline-index") || "[]").length; } catch (_) { return 0; } })();
+      confirmAction("Delete all saved recitations?", n ? n + " saved recitation" + (n === 1 ? "" : "s") + " will be removed from this phone. You can download them again later." : "Nothing is saved right now.", "Delete all", async () => {
+        try { await caches.delete(AUDIO_CACHE); } catch (_) {}
+        cache.set("offline-index", "[]"); refreshStorage(); renderDownloads(); refreshSaveButton();
+      });
     });
     document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goPage(b.dataset.go)));
     document.getElementById("audioReciter").addEventListener("change", refreshFavs);

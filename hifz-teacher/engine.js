@@ -4,7 +4,7 @@
    nothing is recorded or uploaded. The model downloads once and is cached. */
 const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
 const MODEL = "iqbalaesthetic/Basira"; /* tarteel-ai/whisper-base-ar-quran, ONNX */
-const RATE = 16000, MAX_SECONDS = 10;
+const RATE = 16000, MAX_SECONDS = 8;
 let modelPromise = null;
 
 async function pickRuntime() {
@@ -17,9 +17,34 @@ async function pickRuntime() {
   return { device: "wasm", dtype: "q8" };
 }
 
+/* Prefer a Worker (smooth UI). Falls back to the main thread if it can't start. */
+function workerModel(onProgress) {
+  return new Promise((resolve, reject) => {
+    let w; try { w = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" }); } catch (e) { reject(e); return; }
+    let nextId = 1; const waits = new Map(); let settled = false;
+    const fail = e => { if (!settled) { settled = true; try { w.terminate(); } catch (_) {} reject(e); } };
+    w.onmessage = ev => {
+      const m = ev.data || {};
+      if (m.type === "progress") onProgress && onProgress(m.pct);
+      else if (m.type === "ready" && !settled) {
+        settled = true;
+        const call = audio => new Promise((res, rej) => { const id = nextId++; waits.set(id, { res, rej }); const a = audio.slice(); w.postMessage({ type: "run", id, audio: a }, [a.buffer]); });
+        resolve(call);
+      } else if (m.type === "text") { const p = waits.get(m.id); if (p) { waits.delete(m.id); p.res({ text: m.text }); } }
+      else if (m.type === "error") { const p = waits.get(m.id); if (p) { waits.delete(m.id); p.rej(new Error(m.message)); } else fail(new Error(m.message)); }
+    };
+    w.onerror = ev => fail(new Error((ev && ev.message) || "worker failed"));
+    w.postMessage({ type: "load" });
+  });
+}
 export function loadModel(onProgress) {
   if (!modelPromise) {
-    modelPromise = (async () => {
+    modelPromise = workerModel(onProgress).catch(() => loadMainThread(onProgress)).catch(e => { modelPromise = null; throw e; });
+  }
+  return modelPromise;
+}
+function loadMainThread(onProgress) {
+  return (async () => {
       const tf = await import(TF_URL);
       tf.env.allowLocalModels = false;
       const files = {};
@@ -37,9 +62,7 @@ export function loadModel(onProgress) {
         if (first.device === "wasm") throw e;
         return await tf.pipeline("automatic-speech-recognition", MODEL, { device: "wasm", dtype: "q8", progress_callback });
       }
-    })().catch(e => { modelPromise = null; throw e; });
-  }
-  return modelPromise;
+  })();
 }
 
 /* h: { onText(text), onStatus(text), onReady(), onError(error) } — returns { stop() } */

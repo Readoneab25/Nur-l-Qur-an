@@ -9,7 +9,7 @@
   const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
   const CONFIG = {
     version: "1.0.0",
-    build: 8,
+    build: 9,
     storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
     adhanSound: "adhan"                    /* raw resource name for native notifications */
   };
@@ -61,6 +61,19 @@
     try { const p = await ln.getPending(); if (p.notifications && p.notifications.length) await ln.cancel({ notifications: p.notifications }); } catch (_) {}
   }
 
+  /* ----- Hifz focus: silence the phone while you recite -----
+     Web: a page cannot mute the phone, so we only quiet our own audio (done by the caller).
+     Native: uses the "NurFocus" plugin (see docs/NATIVE.md) to request audio focus and, with the
+     user's permission, Do Not Disturb, and restores everything when Hifz stops. */
+  let focusOn = false;
+  async function focusMode(on) {
+    if (on === focusOn) return focusOn;
+    focusOn = !!on;
+    const p = plugin("NurFocus");
+    if (native && p) { try { await (on ? p.enter({ dnd: true, audioFocus: true, keepScreenOn: true }) : p.exit()); return true; } catch (_) { return false; } }
+    return false;
+  }
+
   /* ----- small device helpers ----- */
   function haptic(kind) {
     const h = plugin("Haptics");
@@ -84,5 +97,5 @@
     return false;
   }
 
-  root.Platform = Object.assign({ isNative: native, platform: native ? cap.getPlatform() : "web", getLocation, approximateLocation, locationState, schedulePrayerAlarms, cancelPrayerAlarms, haptic, share, openExternal, openStore }, CONFIG);
+  root.Platform = Object.assign({ isNative: native, platform: native ? cap.getPlatform() : "web", getLocation, approximateLocation, locationState, schedulePrayerAlarms, cancelPrayerAlarms, focusMode, haptic, share, openExternal, openStore }, CONFIG);
 })(typeof window !== "undefined" ? window : globalThis);

@@ -132,7 +132,7 @@
     <div id="micHint" class="mic-hint" role="status"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="hifzHeardCard" hidden>
     <div class="live-grid">
       <div>
         <small>Heard</small>
@@ -151,7 +151,7 @@
     <div class="stat-row"><span id="positionText">Ayah 1 · Word 1</span><span id="confirmedText">0 words followed</span><span id="alertText">0 alerts</span></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="hifzMushafCard" hidden>
     <div class="section-heading">
       <div><span class="label">Live mushaf</span><h2 id="hifzTitle">Select a Surah</h2></div>
       <span class="live-pill" id="listenState">Ready</span>
@@ -242,6 +242,7 @@
     <div class="group">
       <label class="row"><span>Volume</span><input id="ambVolume" class="audio-seek" type="range" min="0" max="100" value="50" aria-label="Ambience volume"></label>
       <label class="row switch"><span>Only while recitation plays<small>Off: sounds keep going until you switch them off</small></span><input id="ambFollow" type="checkbox"></label>
+      <label class="row switch"><span>Voice-reactive glow<small>The background brightens and shifts colour with the reciter's voice</small></span><input id="glowToggle" type="checkbox" checked></label>
     </div>
   </div>
   <div class="card">
@@ -468,13 +469,23 @@
 
 <div class="sheet-root" id="adhanSheet" hidden>
   <div class="sheet-backdrop" data-close></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Adhan">
+  <div class="sheet adhan-card" role="dialog" aria-modal="true" aria-label="Call to prayer">
     <div class="sheet-grab"></div>
-    <div class="about">
-      <h2 id="adhanTitle">Adhan</h2>
-      <p id="adhanHint" style="text-align:center"></p>
-      <button class="primary-btn" id="adhanPlay" type="button">Play</button>
-      <button class="secondary-btn" id="adhanStop" type="button" style="width:100%;margin-top:10px">Stop</button>
+    <div class="adhan-body">
+      <small class="adhan-eyebrow" id="adhanEyebrow">Call to prayer</small>
+      <div class="adhan-ar" id="adhanAr" lang="ar" dir="rtl">الصلاة</div>
+      <h2 class="adhan-name" id="adhanTitle">Adhan</h2>
+      <div class="adhan-time" id="adhanTime"></div>
+      <p class="adhan-place" id="adhanPlace"></p>
+      <p class="adhan-msg" id="adhanMsg">It is time to pray. Take a moment, make wudu and stand before your Lord.</p>
+      <div class="adhan-next" id="adhanNext"></div>
+      <p id="adhanHint" class="adhan-hint"></p>
+      <button class="primary-btn" id="adhanPray" type="button">Pray now</button>
+      <div class="adhan-row">
+        <button class="secondary-btn" id="adhanPlay" type="button">Play adhan</button>
+        <button class="secondary-btn" id="adhanStop" type="button">Silence</button>
+      </div>
+      <button class="text-button" id="adhanLater" type="button">Remind me in 10 minutes</button>
     </div>
   </div>
 </div>
@@ -503,17 +514,17 @@
 <div id="rotateGuard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Turn your phone upright</div>
 
 <noscript><p style="padding:24px;text-align:center">Please enable JavaScript to use Hifz Teacher.</p></noscript>
-<script src="./activity.js?v=18"></script>
-<script src="./names.js?v=18"></script>
-<script src="./matcher.js?v=18"></script>
-<script src="./ambience.js?v=18"></script>
-<script src="./script.js?v=18"></script>
-<script src="./platform.js?v=18"></script>
-<script src="./extras.js?v=18"></script>
-<script src="./prayer.js?v=18"></script>
-<script src="./azkar.js?v=18"></script>
-<script src="./home.js?v=18"></script>
-<script src="./premium.js?v=18"></script>
-<script src="./updates.js?v=18"></script>
+<script src="./activity.js?v=19"></script>
+<script src="./names.js?v=19"></script>
+<script src="./matcher.js?v=19"></script>
+<script src="./ambience.js?v=19"></script>
+<script src="./script.js?v=19"></script>
+<script src="./platform.js?v=19"></script>
+<script src="./extras.js?v=19"></script>
+<script src="./prayer.js?v=19"></script>
+<script src="./azkar.js?v=19"></script>
+<script src="./home.js?v=19"></script>
+<script src="./premium.js?v=19"></script>
+<script src="./updates.js?v=19"></script>
 </body>
 </html>

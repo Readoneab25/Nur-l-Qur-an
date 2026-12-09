@@ -15,6 +15,45 @@
       { text: "أَسْتَغْفِرُ اللَّهَ", count: 3, ref: "After the prayer", desc: "" }
     ]
   };
+
+  /* English meanings for the best-known azkar and duas (Sahih International for Qur'an; standard hisn al-Muslim wording for the rest).
+     Matched on the Arabic with marks removed. Items without an entry simply show Arabic only. */
+  const TR = [
+    ["الله لا اله الا هو الحي القيوم", "Allah, there is no deity except Him, the Ever-Living, the Sustainer of all existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is before them and what will be after them, and they encompass nothing of His knowledge except what He wills. His Kursi extends over the heavens and the earth, and their preservation does not tire Him. And He is the Most High, the Most Great."],
+    ["قل هو الله احد", "Say: He is Allah, the One. Allah, the Eternal Refuge. He neither begets nor is born, nor is there to Him any equivalent."],
+    ["قل اعوذ برب الفلق", "Say: I seek refuge in the Lord of daybreak, from the evil of what He created, from the evil of darkness when it settles, from the evil of those who blow on knots, and from the evil of an envier when he envies."],
+    ["قل اعوذ برب الناس", "Say: I seek refuge in the Lord of mankind, the Sovereign of mankind, the God of mankind, from the evil of the retreating whisperer who whispers in the breasts of mankind, among jinn and among men."],
+    ["رضيت بالله ربا", "I am pleased with Allah as my Lord, with Islam as my religion, and with Muhammad (peace be upon him) as my Prophet."],
+    ["اللهم انت ربي لا اله الا انت خلقتني", "O Allah, You are my Lord, none has the right to be worshipped but You. You created me and I am Your servant, and I keep Your covenant and promise as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins but You."],
+    ["حسبي الله لا اله الا هو عليه توكلت", "Allah is sufficient for me. None has the right to be worshipped but Him. In Him I place my trust, and He is the Lord of the Mighty Throne."],
+    ["بسم الله الذي لا يضر مع اسمه شيء", "In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing."],
+    ["اللهم بك اصبحنا", "O Allah, by You we enter the morning and by You we enter the evening, by You we live and by You we die, and to You is the resurrection."],
+    ["اللهم بك امسينا", "O Allah, by You we enter the evening and by You we enter the morning, by You we live and by You we die, and to You is the final return."],
+    ["لا اله الا الله وحده لا شريك له له الملك وله الحمد", "None has the right to be worshipped but Allah alone, with no partner. His is the dominion and His is the praise, and He is over all things capable."],
+    ["باسمك اللهم اموت واحيا", "In Your name, O Allah, I die and I live."],
+    ["الحمد لله الذي احيانا بعد ما اماتنا", "All praise is for Allah who gave us life after having caused us to die, and to Him is the resurrection."],
+    ["اللهم اني اسالك العفو والعافيه", "O Allah, I ask You for pardon and well-being in this world and in the next."],
+    ["اللهم عافني في بدني", "O Allah, grant me well-being in my body. O Allah, grant me well-being in my hearing. O Allah, grant me well-being in my sight. None has the right to be worshipped but You."],
+    ["اللهم اني اعوذ بك من الهم والحزن", "O Allah, I seek refuge in You from worry and grief, from weakness and laziness, from miserliness and cowardice, and from being overcome by debt and overpowered by men."],
+    ["اعوذ بكلمات الله التامات من شر ما خلق", "I seek refuge in the perfect words of Allah from the evil of what He has created."],
+    ["اللهم اني اسالك علما نافعا", "O Allah, I ask You for beneficial knowledge, good provision and accepted deeds."],
+    ["يا حي يا قيوم برحمتك استغيث", "O Ever-Living, O Sustainer, in Your mercy I seek relief. Set right all my affairs and do not leave me to myself even for the blink of an eye."],
+    ["رب اغفر لي وتب علي", "My Lord, forgive me and accept my repentance, for You are the Ever-Accepting of repentance, the Most Merciful."],
+    ["ربنا اتنا في الدنيا حسنه", "Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire."],
+    ["اللهم صل وسلم على نبينا محمد", "O Allah, send prayers and peace upon our Prophet Muhammad."],
+    ["اللهم اجرني من النار", "O Allah, protect me from the Fire."]
+  ];
+  const EXACT = { "سبحان الله وبحمده": "Glory and praise be to Allah.", "سبحان الله": "Glory be to Allah.", "الحمد لله": "All praise is for Allah.", "الله اكبر": "Allah is the Greatest.", "استغفر الله": "I seek forgiveness from Allah.", "لا اله الا الله": "None has the right to be worshipped but Allah.", "سبحان الله العظيم": "Glory be to Allah, the Almighty." };
+  function plain(t) {
+    return String(t || "").replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[0-9٠-٩]+/g, " ").replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function english(text) {
+    const n = plain(text); if (!n) return "";
+    if (EXACT[n]) return EXACT[n];
+    const hit = TR.find(x => n.includes(x[0]));
+    return hit ? hit[1] : "";
+  }
   const el = id => document.getElementById(id);
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   let data = null, current = "", progress = {};
@@ -66,10 +105,12 @@
       const left = it.count - (progress[i] || 0);
       card.classList.toggle("done", left <= 0);
       const txt = document.createElement("div"); txt.className = "zikr-text"; txt.dir = "rtl"; txt.textContent = it.text;
+      const en = english(it.text);
+      if (en) { const e = document.createElement("div"); e.className = "zikr-en"; e.lang = "en"; e.textContent = en; card.append(txt, e); } else card.append(txt);
       const meta = document.createElement("div"); meta.className = "zikr-meta";
       const ref = document.createElement("span"); ref.textContent = [it.desc, it.ref].filter(Boolean).join(" · ");
       const badge = document.createElement("b"); badge.className = "zikr-count"; badge.textContent = left <= 0 ? "✓" : (it.count > 1 ? left + " / " + it.count : "tap");
-      meta.append(ref, badge); card.append(txt, meta);
+      meta.append(ref, badge); card.append(meta);
       card.addEventListener("click", () => tap(i, card, badge));
       root.append(card);
     });

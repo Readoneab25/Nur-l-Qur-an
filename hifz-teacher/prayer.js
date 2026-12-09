@@ -190,15 +190,31 @@
     try { const r = await caches.match(v[2], { cacheName: AUDIO_CACHE }); if (r) return URL.createObjectURL(await r.blob()); } catch (_) {}
     return v[2];
   }
-  async function playAdhan(title) {
+  const AR = { Fajr: "الفجر", Dhuhr: "الظهر", Asr: "العصر", Maghrib: "المغرب", Isha: "العشاء" };
+  function fillAdhanCard(name, time) {
+    const known = PRAYERS.includes(name);
+    put("adhanEyebrow", known ? "It is time for prayer" : "Call to prayer");
+    put("adhanAr", known ? AR[name] : "الأذان");
+    put("adhanTitle", known ? name : (name || "Adhan"));
+    put("adhanTime", time ? hhmm(time) : hhmm(new Date()));
+    put("adhanPlace", S.label || "");
+    put("adhanMsg", known ? (name === "Fajr" ? "Prayer is better than sleep. Rise, make wudu and pray Fajr." : name === "Maghrib" ? "The sun has set. Break your fast if fasting, then stand for Maghrib." : "Hayya 'alas-salah. Come to prayer, come to success.") : "Preview of your selected adhan voice.");
+    let nx = "";
+    if (P && P.next && known) { const i = PRAYERS.indexOf(name), t = P.today && P.today.t[PRAYERS[(i + 1) % 5]]; if (t && i < 4) nx = "Next: " + PRAYERS[i + 1] + " · " + hhmm(t); else nx = "Next: Fajr"; }
+    put("adhanNext", nx); put("adhanHint", "");
+    const pr = el("adhanPray"); if (pr) pr.hidden = !known;
+    const lt = el("adhanLater"); if (lt) { lt.hidden = !known; lt.dataset.prayer = known ? name : ""; }
+  }
+  async function playAdhan(title, time) {
     stopAdhan();
-    put("adhanTitle", title || "Adhan");
+    fillAdhanCard(title, time);
+    const card = document.querySelector("#adhanSheet .adhan-card");
     adhanEl = new Audio(await adhanSrc());
-    adhanEl.addEventListener("ended", () => { const s = el("adhanSheet"); if (s && !s.hidden) closeSheet(s); });
-    try { await adhanEl.play(); } catch (_) { put("adhanHint", "Your browser blocked automatic sound. Tap Play."); }
+    adhanEl.addEventListener("ended", () => { if (card) card.classList.remove("playing"); const b = el("adhanPlay"); if (b) b.textContent = "Play again"; });
+    try { await adhanEl.play(); if (card) card.classList.add("playing"); const b = el("adhanPlay"); if (b) b.textContent = "Pause"; } catch (_) { put("adhanHint", "Your browser blocked automatic sound. Tap Play adhan."); const b = el("adhanPlay"); if (b) b.textContent = "Play adhan"; }
     const s = el("adhanSheet"); if (s && s.hidden) openSheet(s);
   }
-  function stopAdhan() { if (adhanEl) { try { adhanEl.pause(); } catch (_) {} adhanEl = null; } }
+  function stopAdhan() { if (adhanEl) { try { adhanEl.pause(); } catch (_) {} adhanEl = null; } const c = document.querySelector("#adhanSheet .adhan-card"); if (c) c.classList.remove("playing"); }
   async function notify(title, body) {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
     try {
@@ -207,10 +223,12 @@
       new Notification(title, { body, icon: "./icon-192.png" });
     } catch (_) {}
   }
+  function openAdhanCard(name) { stopAdhan(); fillAdhanCard(name, P && P.next && P.next.name === name ? P.next.time : new Date()); const s = el("adhanSheet"); if (s && s.hidden) openSheet(s); }
   function onPrayerTime(name) {
     if (!S.master) return;
     notify(name + " prayer", "It is time for " + name + (S.label ? " in " + S.label : "") + ".");
-    if (S.adhan[name]) playAdhan("Time for " + name);
+    if (S.adhan[name]) playAdhan(name, P && P.next && P.next.name === name ? P.next.time : new Date());
+    else openAdhanCard(name);
   }
   function tick() {
     if (!P || !P.next) return;
@@ -324,8 +342,10 @@
       status(r === "granted" ? "Notifications are on." : "Notifications are blocked. Allow them in your browser settings.");
     });
     on("prIcs", "click", exportIcs);
-    on("adhanStop", "click", () => { stopAdhan(); const s = el("adhanSheet"); if (s) closeSheet(s); });
-    on("adhanPlay", "click", () => { if (adhanEl) adhanEl.play().catch(() => {}); else playAdhan("Adhan"); });
+    on("adhanStop", "click", () => { stopAdhan(); const b = el("adhanPlay"); if (b) b.textContent = "Play adhan"; });
+    on("adhanPray", "click", () => { stopAdhan(); const s = el("adhanSheet"); if (s) closeSheet(s); });
+    on("adhanLater", "click", () => { const n = (el("adhanLater").dataset.prayer) || "prayer"; stopAdhan(); const s = el("adhanSheet"); if (s) closeSheet(s); setTimeout(() => { notify("Reminder: " + n, "Have you prayed " + n + "?"); }, 10 * 60 * 1000); });
+    on("adhanPlay", "click", () => { if (adhanEl && !adhanEl.paused) { adhanEl.pause(); const b = el("adhanPlay"); if (b) b.textContent = "Resume"; const c = document.querySelector("#adhanSheet .adhan-card"); if (c) c.classList.remove("playing"); } else if (adhanEl) { adhanEl.play().catch(() => {}); const b = el("adhanPlay"); if (b) b.textContent = "Pause"; const c = document.querySelector("#adhanSheet .adhan-card"); if (c) c.classList.add("playing"); } else playAdhan(el("adhanTitle").textContent, new Date()); });
     on("homePrayer", "click", () => goPage("prayerPage"));
     document.addEventListener("pagechange", e => {
       if (e.detail === "qiblaPage") { startCompass(); renderQibla(); } else stopCompass();
