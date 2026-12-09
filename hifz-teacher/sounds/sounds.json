@@ -1,0 +1,4 @@
+{
+  "_help": "Add real recordings here. Key = sound name. 'url' can be a file in this folder (./sounds/rain.ogg) or a link to a server that allows browser access (CORS). Names rain, water, fire, thunder, birds, wind replace the built-in synthesised versions; any other name adds a new tile. If a file can't be loaded the app quietly uses the synthesised sound instead (or hides the new tile).",
+  "sounds": {}
+}
