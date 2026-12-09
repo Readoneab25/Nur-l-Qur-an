@@ -766,25 +766,36 @@ function buildChain(ctx) {
    centroid, a good stand-in for pitch) shifts its colour. Runs only while audio plays, tab visible. */
 let glowRaf = 0, glowLast = 0, glowBins = null;
 const glowOn = () => { const t = $("glowToggle"); return (!t || t.checked) && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); };
+let glowEnergy = 0.4, glowPitch = 0.3;
 function glowFrame(t) {
   glowRaf = 0;
-  if (!audioPlaying || document.hidden || !glowOn() || !audioChain || !audioChain.an) { glowReset(); return; }
+  if (!audioPlaying || document.hidden || !glowOn()) { glowReset(); return; }
   glowRaf = requestAnimationFrame(glowFrame);
   if (t - glowLast < 40) return; glowLast = t;
-  const an = audioChain.an; if (!glowBins || glowBins.length !== an.frequencyBinCount) glowBins = new Uint8Array(an.frequencyBinCount);
-  an.getByteFrequencyData(glowBins);
-  let sum = 0, wsum = 0; const n = glowBins.length;
-  for (let i = 2; i < n; i++) { const v = glowBins[i]; sum += v; wsum += v * i; }
-  const energy = Math.min(1, sum / (n * 110)), centroid = sum > 0 ? wsum / sum / n : 0;
-  const pitch = Math.max(0, Math.min(1, (centroid - 0.02) / 0.2));
+  let energy, pitch;
+  const live = audioChain && audioChain.an && audioEl && audioEl._eq;
+  if (live) {
+    /* Real: read the voice. Loudness drives brightness; spectral centroid (a stand-in for pitch) shifts colour. */
+    const an = audioChain.an; if (!glowBins || glowBins.length !== an.frequencyBinCount) glowBins = new Uint8Array(an.frequencyBinCount);
+    an.getByteFrequencyData(glowBins);
+    let sum = 0, wsum = 0; const n = glowBins.length;
+    for (let i = 2; i < n; i++) { const v = glowBins[i]; sum += v; wsum += v * i; }
+    energy = Math.min(1, sum / (n * 110)); pitch = Math.max(0, Math.min(1, ((sum > 0 ? wsum / sum / n : 0) - 0.02) / 0.2));
+  } else {
+    /* Some reciter servers forbid browsers from reading their audio, so a web page cannot measure it.
+       Until the native app, use a soft, natural-looking pulse instead of leaving the glow flat. */
+    const s = t / 1000;
+    energy = 0.5 + 0.28 * Math.sin(s * 2.1) + 0.14 * Math.sin(s * 5.3 + 1) + 0.08 * Math.sin(s * 11.7);
+    pitch = 0.5 + 0.35 * Math.sin(s * 0.45);
+    energy = Math.max(0, Math.min(1, energy)); pitch = Math.max(0, Math.min(1, pitch));
+  }
   const amb = document.querySelector(".ambient"); if (!amb) return;
-  const p = parseFloat(amb.style.getPropertyValue("--pitch")) || 0, e = parseFloat(amb.style.getPropertyValue("--energy")) || 0;
-  amb.style.setProperty("--energy", (e + (energy - e) * 0.45).toFixed(3));
-  amb.style.setProperty("--pitch", (p + (pitch - p) * 0.25).toFixed(3));
+  glowEnergy += (energy - glowEnergy) * 0.45; glowPitch += (pitch - glowPitch) * 0.25;
+  amb.style.setProperty("--energy", glowEnergy.toFixed(3)); amb.style.setProperty("--pitch", glowPitch.toFixed(3));
 }
 function glowReset() { const amb = document.querySelector(".ambient"); if (amb) { amb.classList.remove("reactive"); amb.style.removeProperty("--energy"); amb.style.removeProperty("--pitch"); } }
 function startGlow() {
-  if (glowRaf || !glowOn() || !audioChain || !audioChain.an) return;
+  if (glowRaf || !glowOn()) return;
   const amb = document.querySelector(".ambient"); if (amb) amb.classList.add("reactive");
   glowRaf = requestAnimationFrame(glowFrame);
 }
@@ -897,6 +908,9 @@ async function downloadCurrent() {
     const blob = new Blob(chunks, { type: "audio/mpeg" });
     const c = await caches.open(AUDIO_CACHE);
     await c.put(url, new Response(blob, { headers: { "Content-Type": "audio/mpeg" } }));
+    /* Prove it really landed on the phone: read it back before telling you it is saved. */
+    const check = await c.match(url); const back = check ? await check.blob() : null;
+    if (!back || back.size !== blob.size) { try { await c.delete(url); } catch (_) {} throw Error("the phone did not keep the file (storage may be full)"); }
     const next = offlineIndex().filter(x => x.key !== url);
     next.push({ key: url, surah: audioSurah.number, name: audioSurah.englishName, ar: audioSurah.name, reciter: sel.value, label, size: blob.size, ts: Date.now() });
     saveIndex(next);
@@ -917,12 +931,26 @@ async function removeSaved(key) {
   saveIndex(offlineIndex().filter(x => x.key !== key));
   refreshSaveButton(); renderDownloads();
 }
+let reciterPhotos = {};
+fetch("./reciters/photos.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.photos) { reciterPhotos = j.photos; renderDownloads(); document.dispatchEvent(new CustomEvent("reciterphotos")); } }).catch(() => {});
+window.reciterPhoto = value => reciterPhotos[value] || "";
 function reciterInitials(label) {
   const w = String(label || "").replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
   return ((w[0] || "?")[0] + ((w[1] || "")[0] || "")).toUpperCase();
 }
+async function pruneMissing() {
+  if (!("caches" in window)) return false;
+  try {
+    const c = await caches.open(AUDIO_CACHE), list = offlineIndex(), keep = [];
+    for (const x of list) { if (await c.match(x.key)) keep.push(x); }
+    if (keep.length !== list.length) { saveIndex(keep); return true; }
+  } catch (_) {}
+  return false;
+}
+let pruned = false;
 async function renderDownloads() {
   const root = $("offlineList"); if (!root) return;
+  if (!pruned) { pruned = true; if (await pruneMissing()) { refreshSaveButton(); } }
   const all = offlineIndex().sort((a, b) => b.ts - a.ts);
   let search = $("offlineSearch");
   if (!search) {
@@ -941,6 +969,7 @@ async function renderDownloads() {
   list.forEach(item => {
     const row = document.createElement("div"); row.className = "playlist-item";
     const av = document.createElement("span"); av.className = "rc-avatar"; av.textContent = reciterInitials(item.label); av.setAttribute("aria-hidden", "true");
+    { const u = reciterPhotos[item.reciter]; if (u) { const im = new Image(); im.onload = () => { av.style.backgroundImage = "url(\"" + u.replace(/"/g, "%22") + "\")"; av.textContent = ""; }; im.src = u; } }
     const label = document.createElement("span"); label.className = "offline-label"; label.textContent = item.surah + ". " + item.name + " \u00B7 " + String(item.label || "").replace(/ \(\d+ Surahs\)$/, "") + " \u00B7 " + formatSize(item.size || 0);
     const box = document.createElement("span"); box.className = "item-actions";
     const play = document.createElement("button"); play.type = "button"; play.textContent = "\u25B6\uFE0E"; play.setAttribute("aria-label", "Play " + item.name);
@@ -957,6 +986,17 @@ function syncAmbience() {
   const follow = $("ambFollow") && $("ambFollow").checked;
   window.Ambience.apply([...ambOn], ambOn.size > 0 && (!follow || audioPlaying));
 }
+function addExtraAmbTiles() {
+  const first = document.querySelector("[data-amb]"); if (!first || !window.Ambience) return;
+  Ambience.extra.forEach(x => {
+    if (document.querySelector('[data-amb="' + x.name + '"]')) return;
+    const b = document.createElement("button"); b.type = "button"; b.className = "amb"; b.dataset.amb = x.name; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg>'; b.append(document.createTextNode(x.label));
+    first.parentNode.append(b);
+    b.addEventListener("click", () => { const k = b.dataset.amb; if (ambOn.has(k)) ambOn.delete(k); else ambOn.add(k); refreshAmbTiles(); syncAmbience(); });
+  });
+}
+document.addEventListener("ambiencemanifest", addExtraAmbTiles);
 function refreshAmbTiles() { document.querySelectorAll("[data-amb]").forEach(b => b.setAttribute("aria-pressed", ambOn.has(b.dataset.amb) ? "true" : "false")); }
 function wireAmbience() {
   document.querySelectorAll("[data-amb]").forEach(b => b.addEventListener("click", () => {

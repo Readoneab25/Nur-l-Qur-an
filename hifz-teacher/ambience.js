@@ -91,8 +91,40 @@
     }
   };
 
+  /* Real recordings (optional): sounds/sounds.json maps a name to a file or link. A real recording replaces the
+     synthesised sound of the same name; any new name becomes an extra tile. Nothing here is required. */
+  const samples = {}, decoded = {};
+  async function loadManifest() {
+    try {
+      const r = await fetch("./sounds/sounds.json", { cache: "no-cache" }); if (!r.ok) return;
+      const j = await r.json(), list = j && j.sounds ? j.sounds : {};
+      Object.keys(list).forEach(k => { if (list[k] && list[k].url) samples[k] = list[k]; });
+      root.Ambience.extra = Object.keys(samples).filter(k => !SOUNDS[k]).map(k => ({ name: k, label: samples[k].label || k.replace(/^./, c => c.toUpperCase()) }));
+      document.dispatchEvent(new CustomEvent("ambiencemanifest"));
+    } catch (_) {}
+  }
+  async function sampleBuffer(name) {
+    if (decoded[name]) return decoded[name];
+    const r = await fetch(samples[name].url); if (!r.ok) throw Error("HTTP " + r.status);
+    return (decoded[name] = await ctx.decodeAudioData(await r.arrayBuffer()));
+  }
+  function startSample(name) {
+    const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(master);
+    const entry = { gain, stops: [] }; running.set(name, entry);
+    sampleBuffer(name).then(buf => {
+      if (running.get(name) !== entry) return;
+      const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gain); s.start(0, Math.random() * Math.max(0, buf.duration - 1));
+      entry.stops.push(() => { try { s.stop(); } catch (_) {} });
+      gain.gain.setTargetAtTime(samples[name].gain || 1, ctx.currentTime, 0.6);
+    }).catch(() => {
+      delete samples[name]; running.delete(name);
+      if (SOUNDS[name]) start(name); /* real file failed: use the synthesised sound */
+    });
+  }
   function start(name) {
-    if (running.has(name) || !SOUNDS[name] || !context()) return;
+    if (running.has(name) || !context()) return;
+    if (samples[name]) { startSample(name); return; }
+    if (!SOUNDS[name]) return;
     const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(master);
     const stops = []; SOUNDS[name](gain, stops);
     gain.gain.setTargetAtTime(1, ctx.currentTime, 0.6);
@@ -112,5 +144,6 @@
   }
   function setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(volume * 0.55, ctx.currentTime, 0.1); }
 
-  root.Ambience = { context, apply, setVolume, names: Object.keys(SOUNDS) };
+  root.Ambience = { context, apply, setVolume, names: Object.keys(SOUNDS), extra: [] };
+  loadManifest();
 })(typeof window !== "undefined" ? window : globalThis);

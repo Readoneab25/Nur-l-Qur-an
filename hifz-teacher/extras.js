@@ -209,7 +209,12 @@
   }
   async function refreshStorage() {
     const list = json("offline-index", []), used = list.reduce((a, x) => a + (x.size || 0), 0);
-    put0("storageInfo", list.length ? list.length + " saved recitations · " + formatSize(used) : "No saved recitations");
+    let extra = "";
+    try {
+      if (navigator.storage && navigator.storage.estimate) { const q = await navigator.storage.estimate(); if (q.quota) extra = " · " + formatSize(Math.max(0, q.quota - (q.usage || 0))) + " free for the app"; }
+      if (navigator.storage && navigator.storage.persisted && !(await navigator.storage.persisted())) extra += " · browser may clear it when the phone is low on space";
+    } catch (_) {}
+    put0("storageInfo", (list.length ? list.length + " saved recitations · " + formatSize(used) : "No saved recitations") + extra);
   }
 
   function readSurahPlaying() { return !!(audioPlaying && audioSurah && audioSurah.number === Number($("readSurah").value)); }

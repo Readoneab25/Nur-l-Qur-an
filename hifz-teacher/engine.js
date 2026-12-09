@@ -6,21 +6,45 @@ const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
 const MODEL = "iqbalaesthetic/Basira"; /* tarteel-ai/whisper-base-ar-quran, ONNX */
 const RATE = 16000, MAX_SECONDS = 8;
 let modelPromise = null;
+/* Crash guard. A browser tab that runs out of memory while the model loads just dies ("Something went
+   wrong while displaying this page"), and no error can be caught. So we leave a marker while loading and
+   clear it when the model is ready. If a marker is found next time, the last attempt crashed, and we step
+   down to a lighter setting. After the last step we stop and use Google recognition instead of crashing. */
+const REV = "3", K = k => "nurquran:engine-" + k;
+const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || "");
+const PLANS = MOBILE ? ["wasm"] : ["auto", "wasm"];
+const lsGet = k => { try { return localStorage.getItem(K(k)); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(K(k), v); } catch (_) {} };
+const lsDel = k => { try { localStorage.removeItem(K(k)); } catch (_) {} };
+function choosePlan() {
+  if (lsGet("rev") !== REV) { lsSet("rev", REV); lsSet("stage", "0"); lsDel("loading"); }
+  let stage = Number(lsGet("stage") || 0);
+  if (lsGet("loading") !== null) { stage++; lsSet("stage", String(stage)); lsDel("loading"); }
+  if (stage >= PLANS.length) throw new Error("the Quran engine crashed this browser while loading, so it is turned off here. It will work in the real app");
+  lsSet("loading", String(stage));
+  return PLANS[stage];
+}
+const loadDone = () => lsDel("loading");
+if (typeof addEventListener === "function") addEventListener("pagehide", () => { if (!ready) loadDone(); });
+let ready = false;
 
-async function pickRuntime() {
-  try {
-    if (navigator.gpu) {
-      const adapter = await navigator.gpu.requestAdapter();
-      if (adapter) return { device: "webgpu", dtype: adapter.features.has("shader-f16") ? "fp16" : "q4" };
-    }
-  } catch (_) {}
+
+async function pickRuntime(plan) {
+  if (plan !== "wasm") {
+    try {
+      if (navigator.gpu) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter) return { device: "webgpu", dtype: adapter.features.has("shader-f16") ? "fp16" : "q4" };
+      }
+    } catch (_) {}
+  }
   return { device: "wasm", dtype: "q8" };
 }
 
 /* Prefer a Worker (smooth UI). Falls back to the main thread if it can't start. */
-function workerModel(onProgress) {
+function workerModel(onProgress, plan) {
   return new Promise((resolve, reject) => {
-    let w; try { w = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" }); } catch (e) { reject(e); return; }
+    let w; try { w = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" }); } catch (e) { e.noWorker = true; reject(e); return; }
     let nextId = 1; const waits = new Map(); let settled = false;
     const fail = e => { if (!settled) { settled = true; try { w.terminate(); } catch (_) {} reject(e); } };
     w.onmessage = ev => {
@@ -33,17 +57,20 @@ function workerModel(onProgress) {
       } else if (m.type === "text") { const p = waits.get(m.id); if (p) { waits.delete(m.id); p.res({ text: m.text }); } }
       else if (m.type === "error") { const p = waits.get(m.id); if (p) { waits.delete(m.id); p.rej(new Error(m.message)); } else fail(new Error(m.message)); }
     };
-    w.onerror = ev => fail(new Error((ev && ev.message) || "worker failed"));
-    w.postMessage({ type: "load" });
+    w.onerror = ev => { const er = new Error((ev && ev.message) || "worker failed"); er.noWorker = !settled; fail(er); };
+    w.postMessage({ type: "load", plan });
   });
 }
 export function loadModel(onProgress) {
   if (!modelPromise) {
-    modelPromise = workerModel(onProgress).catch(() => loadMainThread(onProgress)).catch(e => { modelPromise = null; throw e; });
+    let plan; try { plan = choosePlan(); } catch (err) { return Promise.reject(err); }
+    modelPromise = workerModel(onProgress, plan)
+      .catch(err => { if (err && err.noWorker) return loadMainThread(onProgress, plan); throw err; })
+      .then(m => m, err => { loadDone(); modelPromise = null; throw err; });
   }
   return modelPromise;
 }
-function loadMainThread(onProgress) {
+function loadMainThread(onProgress, plan) {
   return (async () => {
       const tf = await import(TF_URL);
       tf.env.allowLocalModels = false;
@@ -55,7 +82,7 @@ function loadMainThread(onProgress) {
         const loaded = all.reduce((a, f) => a + f.l, 0), total = all.reduce((a, f) => a + f.t, 0);
         if (onProgress && total) onProgress(Math.min(99, Math.round(loaded / total * 100)));
       };
-      const first = await pickRuntime();
+      const first = await pickRuntime(plan);
       try {
         return await tf.pipeline("automatic-speech-recognition", MODEL, { device: first.device, dtype: first.dtype, progress_callback });
       } catch (e) {
@@ -109,7 +136,7 @@ export function start(h) {
         /* Qur'an-tuned checkpoints often reject a language/task hint, so try without it first. */
         try { out = await asr(audio, { max_new_tokens: 128 }); }
         catch (e1) { out = await asr(audio, { max_new_tokens: 128, language: "arabic", task: "transcribe" }); }
-        fails = 0;
+        fails = 0; if (!ready) { ready = true; loadDone(); } /* first successful inference proves this setting is safe */
         const text = ((Array.isArray(out) ? out[0] : out) || {}).text || "";
         if (!st.stopped && text.trim()) h.onText(text.trim());
       } catch (e) {

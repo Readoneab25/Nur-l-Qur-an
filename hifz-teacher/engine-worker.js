@@ -5,15 +5,18 @@ const TF_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1";
 const MODEL = "iqbalaesthetic/Basira"; /* tarteel-ai/whisper-base-ar-quran, ONNX */
 let asr = null, loading = null;
 
-async function pickRuntime() {
-  try {
-    if (self.navigator && navigator.gpu) {
-      const adapter = await navigator.gpu.requestAdapter();
-      if (adapter) return { device: "webgpu", dtype: adapter.features.has("shader-f16") ? "fp16" : "q4" };
-    }
-  } catch (_) {}
+async function pickRuntime(plan) {
+  if (plan !== "wasm") {
+    try {
+      if (self.navigator && navigator.gpu) {
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter) return { device: "webgpu", dtype: adapter.features.has("shader-f16") ? "fp16" : "q4" };
+      }
+    } catch (_) {}
+  }
   return { device: "wasm", dtype: "q8" };
 }
+let plan = "auto";
 async function load() {
   if (asr) return asr;
   if (!loading) loading = (async () => {
@@ -26,7 +29,7 @@ async function load() {
       const all = Object.values(files), loaded = all.reduce((a, f) => a + f.l, 0), total = all.reduce((a, f) => a + f.t, 0);
       if (total) postMessage({ type: "progress", pct: Math.min(99, Math.round(loaded / total * 100)) });
     };
-    const first = await pickRuntime();
+    const first = await pickRuntime(plan);
     try { asr = await tf.pipeline("automatic-speech-recognition", MODEL, { device: first.device, dtype: first.dtype, progress_callback }); }
     catch (e) { if (first.device === "wasm") throw e; asr = await tf.pipeline("automatic-speech-recognition", MODEL, { device: "wasm", dtype: "q8", progress_callback }); }
     return asr;
@@ -36,7 +39,7 @@ async function load() {
 self.onmessage = async e => {
   const m = e.data || {};
   try {
-    if (m.type === "load") { await load(); postMessage({ type: "ready" }); }
+    if (m.type === "load") { plan = m.plan || "auto"; await load(); postMessage({ type: "ready" }); }
     else if (m.type === "run") {
       const model = await load(); let out;
       try { out = await model(m.audio, { max_new_tokens: 96, num_beams: 1, do_sample: false }); }
