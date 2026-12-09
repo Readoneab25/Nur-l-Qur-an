@@ -39,3 +39,12 @@ Put the adhan as `android/app/src/main/res/raw/adhan.wav` and create a notificat
 - Get permission or licences for third-party audio and text (AlQuran.cloud, Islamic Network, MP3Quran, adhan recordings, azkar dataset).
 - Set `Premium.CONFIG.enforced = true` only when real billing works; the web code cannot protect a purchase on its own.
 - Add a privacy policy page (location, local history) before publishing.
+
+## Hifz focus (silence the phone while reciting)
+
+`Platform.focusMode(true/false)` is called when Hifz listening starts and stops. In the browser it only quiets the app's own audio. In the native app it calls a small custom Capacitor plugin named `NurFocus` with two methods, `enter({ dnd, audioFocus, keepScreenOn })` and `exit()`:
+
+- **Android:** request audio focus (`AudioManager.requestAudioFocus`) and, if the user has granted Do Not Disturb access, set the interruption filter to priority/none (`NotificationManager.setInterruptionFilter`), restoring the previous filter in `exit()`.
+- **iOS:** there is no public API to mute the phone or enable Focus modes; use an `AVAudioSession` category that stops other audio and suggest the user turns on a Focus.
+
+For speech recognition that beats the browser, plan a native engine (Android `SpeechRecognizer` with on-device models, or the Whisper Quran model via ONNX Runtime Mobile) behind the same `engine.js` interface.
