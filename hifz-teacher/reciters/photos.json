@@ -1,0 +1,4 @@
+{
+  "_help": "Map a reciter id (the value shown in the reciter list, e.g. ar.alafasy) to an image link or file in this folder. Only add photos you have the right to use. Missing entries show the reciter's initials.",
+  "photos": {}
+}
