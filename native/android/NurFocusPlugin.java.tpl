@@ -1,0 +1,98 @@
+package __PACKAGE__;
+
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.provider.Settings;
+import android.view.WindowManager;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+/** Hifz focus: take audio focus (other apps pause), optionally silence interruptions, keep the screen on. */
+@CapacitorPlugin(name = "NurFocus")
+public class NurFocusPlugin extends Plugin {
+    private AudioFocusRequest focusRequest;
+    private int previousFilter = -1;
+    private boolean active = false;
+
+    @PluginMethod
+    public void enter(PluginCall call) {
+        Context ctx = getContext();
+        boolean dndGranted = false;
+        try {
+            if (call.getBoolean("audioFocus", true)) {
+                AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(change -> { })
+                        .build();
+                am.requestAudioFocus(focusRequest);
+            }
+            if (call.getBoolean("dnd", true)) {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm.isNotificationPolicyAccessGranted()) {
+                    if (previousFilter < 0) previousFilter = nm.getCurrentInterruptionFilter();
+                    nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
+                    dndGranted = true;
+                }
+            }
+            if (call.getBoolean("keepScreenOn", true)) {
+                getActivity().runOnUiThread(() -> getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+            }
+            active = true;
+        } catch (Exception e) {
+            call.reject("Could not start focus mode: " + e.getMessage());
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("dnd", dndGranted);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void exit(PluginCall call) {
+        restore();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void openDndSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i);
+        call.resolve();
+    }
+
+    private void restore() {
+        try {
+            Context ctx = getContext();
+            if (focusRequest != null) {
+                ((AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(focusRequest);
+                focusRequest = null;
+            }
+            if (previousFilter >= 0) {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm.isNotificationPolicyAccessGranted()) nm.setInterruptionFilter(previousFilter);
+                previousFilter = -1;
+            }
+            getActivity().runOnUiThread(() -> getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
+        } catch (Exception ignored) { }
+        active = false;
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (active) restore();
+        super.handleOnDestroy();
+    }
+}
