@@ -1,0 +1,23 @@
+{
+  "name": "nur-l-quran",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nur-l-Qur'an native wrapper (Capacitor). The app itself lives in hifz-teacher/.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "config": "node scripts/write-config.mjs",
+    "android:prepare": "node scripts/write-config.mjs && npx cap add android && node scripts/prepare-android.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor-community/speech-recognition": "^8.0.0"
+  }
+}
