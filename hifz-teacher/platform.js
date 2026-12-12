@@ -9,7 +9,7 @@
   const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
   const CONFIG = {
     version: "1.0.0",
-    build: 9,
+    build: 10,
     storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
     adhanSound: "adhan"                    /* raw resource name for native notifications */
   };
@@ -70,7 +70,15 @@
     if (on === focusOn) return focusOn;
     focusOn = !!on;
     const p = plugin("NurFocus");
-    if (native && p) { try { await (on ? p.enter({ dnd: true, audioFocus: true, keepScreenOn: true }) : p.exit()); return true; } catch (_) { return false; } }
+    if (native && p) { try {
+        const r = await (on ? p.enter({ dnd: true, audioFocus: true, keepScreenOn: true }) : p.exit());
+        if (on && r && r.dnd === false) {
+          let asked = false; try { asked = !!localStorage.getItem("nur-dnd-asked"); } catch (_) {}
+          if (!asked) { try { localStorage.setItem("nur-dnd-asked", "1"); } catch (_) {}
+            if (window.confirmAction) confirmAction("Silence interruptions while you recite?", "Allow Do Not Disturb access so calls and messages do not break your Hifz. You can turn it off any time.", "Open settings", () => { try { p.openDndSettings(); } catch (_) {} }); }
+        }
+        return true;
+      } catch (_) { return false; } }
     return false;
   }
 
