@@ -1,6 +1,6 @@
 "use strict";
-/* Nature ambience for Qur'an listening, synthesised live with Web Audio.
-   Nothing to download, so it also works offline and in the background. */
+/* Nature ambience for Qur'an listening. Real recordings (sounds/sounds.json) when available,
+   otherwise synthesised live with Web Audio, so it also works offline and in the background. */
 (function (root) {
   let ctx = null, master = null, volume = 0.5;
   const running = new Map(), buffers = {};
@@ -108,9 +108,25 @@
     const r = await fetch(samples[name].url); if (!r.ok) throw Error("HTTP " + r.status);
     return (decoded[name] = await ctx.decodeAudioData(await r.arrayBuffer()));
   }
+  /* Long recordings are streamed instead of decoded: a 4 minute stereo file would otherwise take ~85 MB of memory. */
+  function startStream(name, entry) {
+    const a = new Audio(); a.crossOrigin = "anonymous"; a.loop = true; a.preload = "auto"; a.src = samples[name].url;
+    let node;
+    const failed = () => {
+      if (running.get(name) !== entry) return;
+      delete samples[name]; running.delete(name);
+      try { a.pause(); } catch (_) {}
+      if (SOUNDS[name]) start(name);
+    };
+    try { node = ctx.createMediaElementSource(a); node.connect(entry.gain); } catch (_) { failed(); return; }
+    a.addEventListener("error", failed, { once: true });
+    a.play().then(() => entry.gain.gain.setTargetAtTime(samples[name].gain || 1, ctx.currentTime, 0.6)).catch(failed);
+    entry.stops.push(() => { try { a.pause(); a.removeAttribute("src"); a.load(); node.disconnect(); } catch (_) {} });
+  }
   function startSample(name) {
     const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(master);
     const entry = { gain, stops: [] }; running.set(name, entry);
+    if (samples[name].stream) { startStream(name, entry); return; }
     sampleBuffer(name).then(buf => {
       if (running.get(name) !== entry) return;
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(gain); s.start(0, Math.random() * Math.max(0, buf.duration - 1));
@@ -143,6 +159,29 @@
     want.forEach(start);
   }
   function setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(volume * 0.55, ctx.currentTime, 0.1); }
+
+  /* Extra tiles for recordings that have no built-in name. Waits a moment so the page's own tile code runs first,
+     and never adds a tile that already exists. */
+  function ensureTiles() {
+    const grid = document.querySelector(".amb-grid"); if (!grid) return;
+    (root.Ambience.extra || []).forEach(x => {
+      if (grid.querySelector('[data-amb="' + x.name + '"]')) return;
+      const b = document.createElement("button"); b.type = "button"; b.className = "amb"; b.dataset.amb = x.name; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0M3 15c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>';
+      b.append(document.createTextNode(x.label));
+      b.addEventListener("click", () => {
+        if (typeof ambOn === "undefined") return;
+        if (!ctx && !context()) return;
+        if (!ambOn.has(x.name) && root.Premium && !root.Premium.allow("ambience", { name: x.name, active: [...ambOn] })) return;
+        if (ambOn.has(x.name)) ambOn.delete(x.name); else ambOn.add(x.name);
+        if (typeof refreshAmbTiles === "function") refreshAmbTiles();
+        if (typeof syncAmbience === "function") syncAmbience();
+      });
+      grid.append(b);
+    });
+    if (root.Premium && root.Premium.decorate) root.Premium.decorate();
+  }
+  document.addEventListener("ambiencemanifest", () => setTimeout(ensureTiles, 800));
 
   root.Ambience = { context, apply, setVolume, names: Object.keys(SOUNDS), extra: [] };
   loadManifest();
