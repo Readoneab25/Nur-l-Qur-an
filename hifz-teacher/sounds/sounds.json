@@ -1,4 +1,16 @@
 {
-  "_help": "Add real recordings here. Key = sound name. 'url' can be a file in this folder (./sounds/rain.ogg) or a link to a server that allows browser access (CORS). Names rain, water, fire, thunder, birds, wind replace the built-in synthesised versions; any other name adds a new tile. If a file can't be loaded the app quietly uses the synthesised sound instead (or hides the new tile).",
-  "sounds": {}
+  "_help": "Key = sound name. 'url' = a file in this folder (./sounds/rain.ogg) or a link that allows browser access (CORS). Names rain, water, fire, thunder, birds, wind replace the built-in synthesised versions; any other name adds a new tile. 'stream': true plays long files without loading them fully into memory (use it for files over ~1.5 MB). 'gain' balances loudness. If a file can't load the app falls back to the synthesised sound (or hides the new tile).",
+  "_source": "Moodist ambient sounds (github.com/remvze/moodist, pinned commit). Per-file licences are Pixabay Content License or CC0: re-check each file before any paid or store release (see docs/CREDITS.md).",
+  "sounds": {
+    "rain":      { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/rain/rain-on-window.mp3",  "gain": 1.0 },
+    "water":     { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/nature/waterfall.mp3",     "gain": 0.9 },
+    "fire":      { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/nature/campfire.mp3",      "gain": 1.0, "stream": true },
+    "thunder":   { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/rain/thunder.mp3",         "gain": 0.9, "stream": true },
+    "birds":     { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/animals/birds.mp3",        "gain": 0.9, "stream": true },
+    "wind":      { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/nature/wind-in-trees.mp3", "gain": 0.9 },
+    "waves":     { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/nature/waves.mp3",         "gain": 0.9, "stream": true, "label": "Ocean" },
+    "river":     { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/nature/river.mp3",         "gain": 0.9, "stream": true, "label": "River" },
+    "crickets":  { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/animals/crickets.mp3",     "gain": 0.8, "stream": true, "label": "Night" },
+    "heavyrain": { "url": "https://cdn.jsdelivr.net/gh/remvze/moodist@11c0be2200116a3635880d600fd6953899cc51a3/public/sounds/rain/heavy-rain.mp3",      "gain": 0.9, "label": "Downpour" }
+  }
 }
