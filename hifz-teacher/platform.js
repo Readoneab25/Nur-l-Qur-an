@@ -9,7 +9,7 @@
   const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
   const CONFIG = {
     version: "1.0.0",
-    build: 10,
+    build: 11,
     storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
     adhanSound: "adhan"                    /* raw resource name for native notifications */
   };
@@ -50,8 +50,22 @@
     if (!native || !ln) return false;
     try {
       await ln.requestPermissions();
+      /* Android 8+: the adhan sound lives on a notification channel, so create it first. */
+      try { await ln.createChannel({ id: "adhan", name: "Prayer times (adhan)", description: "Call to prayer at each prayer time", importance: 5, visibility: 1, sound: CONFIG.adhanSound + ".mp3", vibration: true }); } catch (_) {}
+      /* Android 12+: exact alarms need the user's OK, otherwise prayer times can be late. Ask once. */
+      try {
+        if (ln.checkExactNotificationSetting) {
+          const s = await ln.checkExactNotificationSetting();
+          let asked = false; try { asked = !!localStorage.getItem("nur-exact-asked"); } catch (_) {}
+          if (s && s.exact_alarm && s.exact_alarm !== "granted" && !asked) {
+            try { localStorage.setItem("nur-exact-asked", "1"); } catch (_) {}
+            const go = () => { try { ln.changeExactNotificationSetting(); } catch (_) {} };
+            if (window.confirmAction) confirmAction("Allow exact prayer alarms", "So the adhan sounds right on time, allow Alarms & reminders for this app on the next screen.", "Open settings", go); else go();
+          }
+        }
+      } catch (_) {}
       const pending = await ln.getPending(); if (pending.notifications && pending.notifications.length) await ln.cancel({ notifications: pending.notifications });
-      await ln.schedule({ notifications: items.map(i => ({ id: i.id, title: i.title, body: i.body, schedule: { at: i.at, allowWhileIdle: true }, sound: CONFIG.adhanSound + ".wav", channelId: "adhan" })) });
+      await ln.schedule({ notifications: items.map(i => ({ id: i.id, title: i.title, body: i.body, schedule: { at: i.at, allowWhileIdle: true }, sound: CONFIG.adhanSound + ".mp3", channelId: "adhan" })) });
       return true;
     } catch (_) { return false; }
   }
