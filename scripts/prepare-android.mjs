@@ -7,7 +7,7 @@ const cfg = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
 const ver = JSON.parse(readFileSync("hifz-teacher/version.json", "utf8"));
 const pkg = cfg.appId, dir = join("android/app/src/main/java", ...pkg.split("."));
 mkdirSync(dir, { recursive: true });
-for (const f of ["MainActivity", "NurFocusPlugin"]) {
+for (const f of ["MainActivity", "NurFocusPlugin", "CrashGate"]) {
   writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg));
 }
 
@@ -17,6 +17,15 @@ let xml = readFileSync(mf, "utf8");
 const perms = ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "VIBRATE", "WAKE_LOCK",
   "ACCESS_NOTIFICATION_POLICY", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "RECEIVE_BOOT_COMPLETED"];
 const add = perms.filter(p => !xml.includes(`android.permission.${p}"`)).map(p => `    <uses-permission android:name="android.permission.${p}" />`).join("\n");
+/* CrashGate becomes the launcher; it opens MainActivity, or shows the error if the last run crashed. */
+xml = xml.replace(/(<activity[^>]*android:name="\.MainActivity"[\s\S]*?)<intent-filter>[\s\S]*?<\/intent-filter>/, "$1");
+xml = xml.replace("</application>", `        <activity android:name=".CrashGate" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>`);
 xml = xml.replace("</manifest>", add + "\n    <queries>\n        <intent><action android:name=\"android.speech.RecognitionService\" /></intent>\n    </queries>\n</manifest>");
 writeFileSync(mf, xml);
 
