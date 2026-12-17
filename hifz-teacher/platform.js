@@ -9,7 +9,7 @@
   const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
   const CONFIG = {
     version: "1.0.0",
-    build: 18,
+    build: 19,
     storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
     adhanSound: "adhan"                    /* raw resource name for native notifications */
   };
@@ -18,9 +18,19 @@
   async function getLocation() {
     const geo = plugin("Geolocation");
     if (native && geo) {
-      try { const perm = await geo.requestPermissions(); if (perm.location === "denied") throw Object.assign(new Error("denied"), { code: 1 });
-        const p = await geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000 }); return { latitude: p.coords.latitude, longitude: p.coords.longitude }; }
-      catch (e) { if (!e.code) e.code = /denied/i.test(String(e.message)) ? 1 : 2; throw e; }
+      try {
+        const perm = await geo.requestPermissions({ permissions: ["location", "coarseLocation"] });
+        if (perm.location === "denied" && perm.coarseLocation === "denied") throw Object.assign(new Error("Location permission denied"), { code: 1 });
+        const get = (hi, ms) => geo.getCurrentPosition({ enableHighAccuracy: hi, timeout: ms, maximumAge: 600000 });
+        let p;
+        try { p = await get(false, 12000); } catch (e1) { p = await get(true, 20000); }
+        return { latitude: p.coords.latitude, longitude: p.coords.longitude };
+      } catch (e) {
+        const m = String((e && e.message) || e || "");
+        e = e instanceof Error ? e : new Error(m);
+        if (!e.code) e.code = /denied/i.test(m) ? 1 : /disabled|not enabled|services/i.test(m) ? 3 : 2;
+        throw e;
+      }
     }
     return new Promise((res, rej) => {
       if (!navigator.geolocation) return rej(Object.assign(new Error("Location isn't available on this device."), { code: 2 }));
@@ -38,7 +48,7 @@
   }
   async function locationState() {
     try {
-      if (native && plugin("Geolocation")) { const p = await plugin("Geolocation").checkPermissions(); return p.location; }
+      if (native && plugin("Geolocation")) { const p = await plugin("Geolocation").checkPermissions(); return (p.location === "denied" && p.coarseLocation === "denied") ? "denied" : (p.location === "granted" || p.coarseLocation === "granted") ? "granted" : "prompt"; }
       if (navigator.permissions) return (await navigator.permissions.query({ name: "geolocation" })).state;
     } catch (_) {}
     return "unknown";
@@ -74,6 +84,30 @@
     if (!native || !ln) return;
     try { const p = await ln.getPending(); if (p.notifications && p.notifications.length) await ln.cancel({ notifications: p.notifications }); } catch (_) {}
   }
+
+  /* ----- real-app look: hide everything that only makes sense in a browser ----- */
+  async function settingsCall(name) { const f = plugin("NurFocus"); try { if (f && f[name]) await f[name](); } catch (_) {} }
+  function nativeUi() {
+    if (!native) return;
+    document.documentElement.classList.add("native-app");
+    ["appInstallBtn", "installTip", "engineMode", "localToggle"].forEach(id => { const n = document.getElementById(id); const r = n && (n.closest(".row") || n.closest(".card") || n); if (r) r.hidden = true; });
+    const sheet = document.getElementById("locSheet");
+    if (sheet) {
+      const rows = sheet.querySelectorAll(".group .row");
+      const txt = [["1. Open the app's settings", "Tap the button below, then Permissions, then Location"], ["2. Choose Allow while using the app", "\"Precise\" gives the best prayer times and Qibla"], ["3. Check Android Location is on", "Swipe down from the top and make sure Location is switched on"]];
+      rows.forEach((r, i) => { if (txt[i]) { const s = r.querySelector("span"); if (s) s.innerHTML = txt[i][0] + "<small>" + txt[i][1] + "</small>"; } });
+      const retry = document.getElementById("locRetry");
+      if (retry && !document.getElementById("locAppSettings")) {
+        const b = document.createElement("button"); b.className = "secondary-btn"; b.id = "locAppSettings"; b.type = "button"; b.style.cssText = "width:100%;margin-top:10px"; b.textContent = "Open app settings";
+        b.addEventListener("click", () => settingsCall("openAppSettings"));
+        retry.after(b);
+        const b2 = b.cloneNode(true); b2.id = "locSvcSettings"; b2.textContent = "Open location settings"; b2.addEventListener("click", () => settingsCall("openLocationSettings")); b.after(b2);
+      }
+    }
+    /* storage: ask Android not to clear the app's saved recitations when space is low */
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+  }
+  if (native) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", nativeUi); else nativeUi(); }
 
   /* ----- Hifz focus: silence the phone while you recite -----
      Web: a page cannot mute the phone, so we only quiet our own audio (done by the caller).

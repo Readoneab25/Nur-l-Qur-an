@@ -419,8 +419,8 @@ function makeSpeech() {
       if (networkErrors <= 3) { showHint("Connection hiccup — reconnecting…", 3000); return; }
     }
     const messages = {
-      "not-allowed": "Microphone permission denied. Allow microphone access in browser settings.",
-      "service-not-allowed": "Speech recognition is unavailable in this browser.",
+      "not-allowed": "Microphone permission denied. Allow microphone access in Settings.",
+      "service-not-allowed": "Speech recognition is unavailable on this device.",
       "audio-capture": "No microphone was found.",
       "network": "Arabic speech recognition needs a stable internet connection.",
       "language-not-supported": "This Arabic accent is not supported here. Choose another one under “Arabic accent for the microphone”."
@@ -522,15 +522,15 @@ function releaseScreen() { try { if (wakeLock) wakeLock.release(); } catch (_) {
 function startListening() {
   if (listening) { stopListening(); return; }
   if (!hifzWords.length) return;
-  const useQuran = $("engineMode") && $("engineMode").value === "quran";
+  const useQuran = $("engineMode") && $("engineMode").value === "quran" && !inWebView(); /* the in-page Quran model can run the phone out of memory inside the app, so the app uses Android recognition */
   if (!useQuran && !gateOk && cache.get("gateOff") !== "1") { openSheet($("gateSheet")); return; }
-  if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by this browser speech-recognition service. Reconnect and try again."); return; }
+  if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by the speech-recognition service. Reconnect and try again."); return; }
   audioEl.pause();
   revealHifzCards(true);
   if (window.Ambience) { try { Ambience.apply([], false); } catch (_) {} }
   if (window.Platform && Platform.focusMode) Platform.focusMode(true);
   const probe = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!useQuran && !probe) { safeText($("hifzStatus"), "Your browser does not support speech recognition. Use a recent Chrome-based browser."); return; }
+  if (!useQuran && !probe) { safeText($("hifzStatus"), "Speech recognition is not available on this device."); return; }
   recognitionGeneration++; lastFinalIndex = -1; mismatchStreak = 0; restartFailures = 0; networkErrors = 0;
   seg = { index: -1, startCursor: hifzCursor };
   listening = true; $("startHifz").disabled = true; $("stopHifz").disabled = false;
@@ -1009,7 +1009,7 @@ function wireAmbience() {
   document.querySelectorAll("[data-amb]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.amb;
     if (!ambOn.has(k) && window.Premium && !Premium.allow("ambience", { name: k, active: [...ambOn] })) return;
-    if (!window.Ambience || !window.Ambience.context()) { safeText($("audioStatus"), "This browser can't play background sounds."); return; }
+    if (!window.Ambience || !window.Ambience.context()) { safeText($("audioStatus"), "Background sounds aren't available right now."); return; }
     if (ambOn.has(k)) ambOn.delete(k); else ambOn.add(k);
     refreshAmbTiles(); syncAmbience();
   }));

@@ -455,3 +455,5 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 /* Safe graphics: used by the native app after the web view's renderer died once on this phone. */
 .safe-gfx *,.safe-gfx *::before,.safe-gfx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;animation:none!important;transition:none!important}
 .safe-gfx .ambient{display:none!important}
+
+.row[hidden],.card[hidden],button[hidden]{display:none!important}

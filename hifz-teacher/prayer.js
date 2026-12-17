@@ -53,15 +53,20 @@
   async function useMyLocation() {
     status("Finding your location…");
     try {
-      const st = await Platform.locationState();
-      if (st === "denied") { status(""); showLocationHelp(); return; }
+      if (!Platform.isNative) { const st = await Platform.locationState(); if (st === "denied") { status(""); showLocationHelp(); return; } }
       const c = await Platform.getLocation();
       S.lat = c.latitude; S.lon = c.longitude; S.approx = false; S.label = (await reverseLabel(c.latitude, c.longitude)) || "Your location";
       save(); status(""); await refresh(true);
-    } catch (e) { status(""); showLocationHelp(e && e.code === 1 ? "" : "Couldn't get a GPS fix. You can use an approximate location instead."); }
+    } catch (e) {
+      status("");
+      if (e && e.code === 1) { showLocationHelp(""); return; }
+      const why = e && e.code === 3 ? "Location is switched off on this phone. Turn it on, then try again." : "Couldn't get a GPS fix" + (e && e.message ? " (" + String(e.message).slice(0, 80) + ")" : "") + ".";
+      if (Platform.isNative && S.lat == null) { status(why + " Using your approximate location for now."); await useApprox(true); return; }
+      showLocationHelp(why + " You can use an approximate location instead.");
+    }
   }
-  async function useApprox() {
-    closeLocSheet(); status("Finding your approximate location…");
+  async function useApprox(quiet) {
+    closeLocSheet(); if (!quiet) status("Finding your approximate location…");
     try {
       const c = await Platform.approximateLocation();
       S.lat = c.latitude; S.lon = c.longitude; S.label = (c.label || "Approximate location") + " (approximate)"; S.approx = true;
@@ -211,7 +216,7 @@
     const card = document.querySelector("#adhanSheet .adhan-card");
     adhanEl = new Audio(await adhanSrc());
     adhanEl.addEventListener("ended", () => { if (card) card.classList.remove("playing"); const b = el("adhanPlay"); if (b) b.textContent = "Play again"; });
-    try { await adhanEl.play(); if (card) card.classList.add("playing"); const b = el("adhanPlay"); if (b) b.textContent = "Pause"; } catch (_) { put("adhanHint", "Your browser blocked automatic sound. Tap Play adhan."); const b = el("adhanPlay"); if (b) b.textContent = "Play adhan"; }
+    try { await adhanEl.play(); if (card) card.classList.add("playing"); const b = el("adhanPlay"); if (b) b.textContent = "Pause"; } catch (_) { put("adhanHint", "The phone blocked automatic sound. Tap Play adhan."); const b = el("adhanPlay"); if (b) b.textContent = "Play adhan"; }
     const s = el("adhanSheet"); if (s && s.hidden) openSheet(s);
   }
   function stopAdhan() { if (adhanEl) { try { adhanEl.pause(); } catch (_) {} adhanEl = null; } const c = document.querySelector("#adhanSheet .adhan-card"); if (c) c.classList.remove("playing"); }
@@ -321,7 +326,7 @@
     const on = (id, ev, fn) => { const n = el(id); if (n) n.addEventListener(ev, fn); };
     on("prLocate", "click", useMyLocation); on("qiblaLocate", "click", useMyLocation);
     on("locRetry", "click", () => { closeLocSheet(); setTimeout(useMyLocation, 450); });
-    on("locApprox", "click", useApprox);
+    on("locApprox", "click", () => useApprox());
     on("locCity", "click", () => { closeLocSheet(); setTimeout(() => askText("Enter your city and country", "Lagos, Nigeria", useCity), 450); });
     on("prCity", "click", () => askText("Enter your city and country", "Lagos, Nigeria", useCity));
     on("qiblaEnable", "click", enableCompass);
@@ -337,9 +342,9 @@
       try { await cacheAudio(v[2]); status("Saved. This adhan will now play offline."); } catch (_) { status("This adhan can't be saved offline from its server."); }
     });
     on("prNotify", "click", async () => {
-      if (!("Notification" in window)) { status("This browser can't show notifications."); return; }
+      if (!("Notification" in window)) { status("Notifications aren't available on this device."); return; }
       const r = await Notification.requestPermission();
-      status(r === "granted" ? "Notifications are on." : "Notifications are blocked. Allow them in your browser settings.");
+      status(r === "granted" ? "Notifications are on." : "Notifications are blocked. Allow them in Settings.");
     });
     on("prIcs", "click", exportIcs);
     on("adhanStop", "click", () => { stopAdhan(); const b = el("adhanPlay"); if (b) b.textContent = "Play adhan"; });
