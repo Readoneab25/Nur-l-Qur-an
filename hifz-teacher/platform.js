@@ -9,7 +9,7 @@
   const plugin = n => (cap && cap.Plugins && cap.Plugins[n]) || null;
   const CONFIG = {
     version: "1.0.0",
-    build: 11,
+    build: 12,
     storeUrls: { android: "", ios: "" },   /* fill in after the first store release */
     adhanSound: "adhan"                    /* raw resource name for native notifications */
   };
