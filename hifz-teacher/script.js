@@ -435,8 +435,15 @@ function makeSpeech() {
   };
   return rec;
 }
+/* The browser's on-device speech API does not exist inside Android's web view, and asking for it makes the
+   browser kill the whole page. So never touch it in the native app or in any web view. */
+function inWebView() {
+  try { if (window.Capacitor && typeof Capacitor.isNativePlatform === "function" && Capacitor.isNativePlatform()) return true; } catch (_) {}
+  return /; wv\)|\bVersion\/[\d.]+ Chrome\/[\d.]+ Mobile/.test(navigator.userAgent || "") && /Android/.test(navigator.userAgent || "") && /; wv\)/.test(navigator.userAgent || "");
+}
 async function refreshLocal() {
   localReady = false; localFailed = false;
+  if (inWebView()) return;
   try {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR || typeof SR.available !== "function") return;

@@ -5,7 +5,6 @@
 (function (root) {
   const cap = root.Capacitor;
   if (!(cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform())) return;
-  if (root.SpeechRecognition || root.webkitSpeechRecognition) return;
   const P = cap.Plugins && cap.Plugins.SpeechRecognition;
   if (!P) return;
 
@@ -35,5 +34,6 @@
     stop() { if (!this._on) return; try { P.stop(); } catch (_) {} setTimeout(() => this._finish(), 400); }
     abort() { if (!this._on) return; try { P.stop(); } catch (_) {} this._on = false; this._cleanup(); if (this.onend) this.onend(); }
   }
-  root.webkitSpeechRecognition = NativeRecognition;
+  /* The web view ships a speech API that has no service behind it, so replace it with the real one. */
+  try { root.webkitSpeechRecognition = NativeRecognition; root.SpeechRecognition = NativeRecognition; } catch (_) {}
 })(typeof window !== "undefined" ? window : globalThis);
