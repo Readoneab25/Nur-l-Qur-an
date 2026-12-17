@@ -24,7 +24,7 @@
   /* every call into the phone's native side (permissions, notifications, location...) */
   try {
     const orig = cap.nativePromise && cap.nativePromise.bind(cap);
-    if (orig) cap.nativePromise = function (plugin, method, opts) { note("native " + plugin + "." + method); return orig(plugin, method, opts); };
+    if (orig) cap.nativePromise = function (plugin, method, opts) { if (!(plugin === "NurFocus" && method === "breadcrumb")) note("native " + plugin + "." + method); return orig(plugin, method, opts); }; /* never log the logger itself */
   } catch (_) {}
   /* size check twice a second for the first 12 seconds */
   let n = 0;
