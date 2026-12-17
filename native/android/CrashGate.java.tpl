@@ -44,6 +44,8 @@ public class CrashGate extends Activity {
         try { PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); rb.append("App: ").append(pi.versionName).append(" (").append(pi.getLongVersionCode()).append(")\n"); } catch (Throwable ignored) { }
         if (exits != null) rb.append("\nHow the app last stopped:\n").append(exits).append("\n");
         if (trace != null) rb.append("\nJava crash:\n").append(trace);
+        String crumbs = sp.getString("crumbs", null);
+        if (crumbs != null) rb.append("\nWhat the app did (latest last):\n").append(crumbs);
         final String report = rb.toString();
 
         LinearLayout root = new LinearLayout(this);
@@ -68,7 +70,7 @@ public class CrashGate extends Activity {
     }
 
     private void markSeen() {
-        SharedPreferences.Editor e = sp.edit().remove("trace");
+        SharedPreferences.Editor e = sp.edit().remove("trace").remove("crumbs");
         if (newestExit > 0) e.putLong("seen_exit_ts", newestExit);
         e.apply();
     }
