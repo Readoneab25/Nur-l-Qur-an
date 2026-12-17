@@ -21,12 +21,18 @@
       return f(input, init).then(r => { note("  <- " + r.status + " " + (r.headers.get("content-length") || "?") + "B " + short.slice(0, 40)); return r; }, e => { note("  <- FAILED " + short.slice(0, 40)); throw e; });
     };
   }
+  /* every call into the phone's native side (permissions, notifications, location...) */
+  try {
+    const orig = cap.nativePromise && cap.nativePromise.bind(cap);
+    if (orig) cap.nativePromise = function (plugin, method, opts) { note("native " + plugin + "." + method); return orig(plugin, method, opts); };
+  } catch (_) {}
   /* size check twice a second for the first 12 seconds */
   let n = 0;
   const tick = setInterval(() => {
     n++;
     const m = root.performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + "MB" : "n/a";
-    note("tick heap=" + m + " nodes=" + document.getElementsByTagName("*").length);
+    const d = document.documentElement, cs = getComputedStyle(d);
+    note("tick heap=" + m + " nodes=" + document.getElementsByTagName("*").length + " page=" + d.scrollWidth + "x" + d.scrollHeight + " win=" + innerWidth + "x" + innerHeight + " stackH=" + cs.getPropertyValue("--stack-h").trim() + " liveH=" + cs.getPropertyValue("--live-h").trim());
     if (n >= 24) clearInterval(tick);
   }, 500);
   /* long tasks (page frozen for a while) */

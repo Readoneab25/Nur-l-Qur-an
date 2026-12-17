@@ -1260,7 +1260,7 @@ try { if (typeof screen !== "undefined" && screen.orientation && screen.orientat
 setTimeout(() => document.body.classList.add("ready"), 7000);
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-if (typeof ResizeObserver !== "undefined" && $("bottomStack")) new ResizeObserver(() => document.documentElement.style.setProperty("--stack-h", $("bottomStack").offsetHeight + "px")).observe($("bottomStack"));
+if (typeof ResizeObserver !== "undefined" && $("bottomStack")) new ResizeObserver(() => document.documentElement.style.setProperty("--stack-h", Math.min(320, $("bottomStack").offsetHeight) + "px")).observe($("bottomStack"));
 wirePersistence();
 function updateNet() { const off = !navigator.onLine; document.body.classList.toggle("offline", off); if ($("netPill")) $("netPill").hidden = !off; }
 window.addEventListener("online", updateNet); window.addEventListener("offline", updateNet); updateNet();
@@ -1281,7 +1281,7 @@ $("saveOffline").addEventListener("click", downloadCurrent);
 wireAmbience(); renderDownloads(); refreshSaveButton();
 $("gateStart").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
 $("gateSkip").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
-if (typeof ResizeObserver !== "undefined" && $("liveBar")) new ResizeObserver(() => { const h = $("liveBar").offsetHeight; if (h) document.documentElement.style.setProperty("--live-h", (h + 14) + "px"); }).observe($("liveBar"));
+if (typeof ResizeObserver !== "undefined" && $("liveBar")) new ResizeObserver(() => { const h = $("liveBar").offsetHeight; if (h) document.documentElement.style.setProperty("--live-h", Math.min(260, h + 14) + "px"); }).observe($("liveBar"));
 
 setupPwa();
 buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
