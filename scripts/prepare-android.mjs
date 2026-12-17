@@ -8,7 +8,7 @@ const ver = JSON.parse(readFileSync("hifz-teacher/version.json", "utf8"));
 const pkg = cfg.appId, dir = join("android/app/src/main/java", ...pkg.split("."));
 mkdirSync(dir, { recursive: true });
 for (const f of ["MainActivity", "NurFocusPlugin", "CrashGate"]) {
-  writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg));
+  writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg).replaceAll("__APP_URL__", (cfg.server && cfg.server.url) || ""));
 }
 
 /* manifest permissions */
