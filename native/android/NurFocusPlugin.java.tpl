@@ -59,6 +59,18 @@ public class NurFocusPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Notes from the web page (boot trace), shown on the crash screen if the web view dies. */
+    @PluginMethod
+    public void breadcrumb(PluginCall call) {
+        try {
+            android.content.SharedPreferences sp = getContext().getSharedPreferences("nur_crash", Context.MODE_PRIVATE);
+            String all = sp.getString("crumbs", "") + call.getString("text", "") + "\n";
+            if (all.length() > 6000) all = all.substring(all.length() - 6000);
+            sp.edit().putString("crumbs", all).commit();
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
     @PluginMethod
     public void exit(PluginCall call) {
         restore();
