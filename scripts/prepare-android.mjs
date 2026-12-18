@@ -7,19 +7,32 @@ const cfg = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
 const ver = JSON.parse(readFileSync("hifz-teacher/version.json", "utf8"));
 const pkg = cfg.appId, dir = join("android/app/src/main/java", ...pkg.split("."));
 mkdirSync(dir, { recursive: true });
-for (const f of ["MainActivity", "NurFocusPlugin", "CrashGate"]) {
+for (const f of ["MainActivity", "NurFocusPlugin", "CrashGate", "NurAdhanPlugin", "NurMediaPlugin", "MediaService", "AdhanScheduler", "AdhanReceiver", "BootReceiver", "AdhanService", "AdhanActivity"]) {
   writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg).replaceAll("__APP_URL__", (cfg.server && cfg.server.url) || ""));
 }
 
 /* manifest permissions */
 const mf = "android/app/src/main/AndroidManifest.xml";
 let xml = readFileSync(mf, "utf8");
-const perms = ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "VIBRATE", "WAKE_LOCK",
+const perms = ["USE_FULL_SCREEN_INTENT", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "VIBRATE", "WAKE_LOCK",
   "ACCESS_NOTIFICATION_POLICY", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "RECEIVE_BOOT_COMPLETED"];
 const add = perms.filter(p => !xml.includes(`android.permission.${p}"`)).map(p => `    <uses-permission android:name="android.permission.${p}" />`).join("\n");
 /* CrashGate becomes the launcher; it opens MainActivity, or shows the error if the last run crashed. */
 xml = xml.replace(/(<activity[^>]*android:name="\.MainActivity"[\s\S]*?)<intent-filter>[\s\S]*?<\/intent-filter>/, "$1");
-xml = xml.replace("</application>", `        <activity android:name=".CrashGate" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+xml = xml.replace("</application>", `        <activity android:name=".AdhanActivity" android:exported="false" android:launchMode="singleInstance" android:excludeFromRecents="true"
+            android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <service android:name=".MediaService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".AdhanReceiver" android:exported="false" />
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".CrashGate" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -39,6 +52,9 @@ try {
   writeFileSync(join(raw, "adhan.mp3"), Buffer.from(await r.arrayBuffer()));
   console.log("Adhan sound added from " + adhanUrl);
 } catch (e) { console.warn("::warning::Could not download the adhan sound (" + e.message + "). Alarms will use the default notification sound."); }
+
+/* app icon from app-icon/icon.svg (replace that file to change the logo) */
+try { await (await import("./make-icons.mjs")).makeIcons(); } catch (e) { console.warn("::warning::Icon step skipped: " + e.message); }
 
 /* version + signing */
 const gf = "android/app/build.gradle";
