@@ -9,3 +9,8 @@
 | Morning/evening azkar with English meaning | github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB (en.json, from Hisn al-Muslim) | Verify licence |
 | Ambient recordings | github.com/remvze/moodist (pinned commit 11c0be2) | Code is MIT. Sounds are Pixabay Content License or CC0 per file. Before release, download the files you keep into `hifz-teacher/sounds/` and confirm each file's licence |
 | On-device Qur'an model | huggingface.co/iqbalaesthetic/Basira (tarteel-ai/whisper-base-ar-quran) | Check the model licence before commercial use |
+
+## Dua and dhikr English translations
+- Adhkar translations are from the Fitrahive dua-dhikr data (MIT licence): https://github.com/fitrahive/dua-dhikr
+- Qur'anic duas show the English of the verses they come from: the Saheeh International translation as published in the fawazahmed0 quran-api edition (eng-ummmuhammad). Check the translation's licence terms before a public store release and keep this credit.
+- Remaining dhikr translations were written for this app from standard Hisn al-Muslim wording; have a scholar review them before release.

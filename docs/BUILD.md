@@ -33,3 +33,12 @@ Without the signing secrets you still get a debug `.apk`, but it cannot update a
 - Hifz in the app uses Android's own speech recogniser through `native-speech.js`; the browser engine (`engine.js`) stays optional.
 - Do Not Disturb: the first time Hifz starts, the app asks the user to allow access, then silences interruptions only while listening.
 - Prayer alarms use `@capacitor/local-notifications`. The adhan sound for notifications still needs a short `adhan.wav` placed in `android/app/src/main/res/raw/` (planned: copy it from `native/android/res/raw/` in `scripts/prepare-android.mjs`).
+
+## App icon
+Replace `app-icon/icon.svg` (full artwork, square) and optionally `app-icon/foreground.svg` (just the symbol on transparent) and build again. The workflow generates every launcher icon size from them. Set the repository variable `ICON_BG` (for example `#0c0c0f`) to change the adaptive-icon background colour.
+
+## What runs natively
+- **Adhan:** real Android alarms (one per prayer) start a foreground service that plays the adhan and shows a full-screen prayer card over the lock screen. It works with the app closed and after a restart. The app reschedules about 7 days ahead every time it opens, so open it at least once a week.
+- **Now playing:** a notification and lock-screen controls (play, pause, next, previous, seek) while a recitation plays.
+- **Permissions centre:** Settings -> App permissions shows each permission, what is missing, and opens the right Android screen. A guided setup also appears on first launch.
+- **Phones that kill background apps (Infinix/Tecno/Xiaomi/Huawei and others):** allow "Autostart" and set battery to "Unrestricted/No restrictions" for the app, or the adhan can be blocked by the phone itself.
