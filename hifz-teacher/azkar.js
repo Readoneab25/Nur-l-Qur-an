@@ -45,11 +45,17 @@
   ];
   const EXACT = { "سبحان الله وبحمده": "Glory and praise be to Allah.", "سبحان الله": "Glory be to Allah.", "الحمد لله": "All praise is for Allah.", "الله اكبر": "Allah is the Greatest.", "استغفر الله": "I seek forgiveness from Allah.", "لا اله الا الله": "None has the right to be worshipped but Allah.", "سبحان الله العظيم": "Glory be to Allah, the Almighty." };
   function plain(t) {
-    return String(t || "").replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
-      .replace(/[0-9٠-٩]+/g, " ").replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
+    return String(t || "").replace(/ی/g, "ي").replace(/ک/g, "ك").replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF\u0621]/g, "")
+      .replace(/[ٱأإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+      .replace(/[^\u0621-\u064A\s]/g, " ").replace(/\s+/g, " ").trim();
   }
+  /* Full English meanings shipped with the app (azkar-en.json): adhkar from the Fitrahive dua-dhikr data (MIT),
+     Qur'anic duas from the verses they come from. Loaded once, works offline. */
+  let EN_MAP = null;
+  fetch("./azkar-en.json").then(r => r.ok ? r.json() : null).then(j => { if (j) { EN_MAP = j; try { renderList(); } catch (_) {} } }).catch(() => {});
   function english(text) {
     const n = plain(text); if (!n) return "";
+    if (EN_MAP && EN_MAP[n]) return EN_MAP[n];
     if (EXACT[n]) return EXACT[n];
     const hit = TR.find(x => n.includes(x[0]));
     return hit ? hit[1] : "";
@@ -106,7 +112,7 @@
       card.classList.toggle("done", left <= 0);
       const txt = document.createElement("div"); txt.className = "zikr-text"; txt.dir = "rtl"; txt.textContent = it.text;
       const en = english(it.text);
-      if (en) { const e = document.createElement("div"); e.className = "zikr-en"; e.lang = "en"; e.textContent = en; card.append(txt, e); } else card.append(txt);
+      if (en) { const e = document.createElement("div"); e.className = "zikr-en"; e.lang = "en"; e.textContent = en; e.style.whiteSpace = "pre-line"; card.append(txt, e); } else card.append(txt);
       const meta = document.createElement("div"); meta.className = "zikr-meta";
       const ref = document.createElement("span"); ref.textContent = [it.desc, it.ref].filter(Boolean).join(" · ");
       const badge = document.createElement("b"); badge.className = "zikr-count"; badge.textContent = left <= 0 ? "✓" : (it.count > 1 ? left + " / " + it.count : "tap");

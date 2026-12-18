@@ -200,6 +200,7 @@
     <div class="eq" id="audioEq" aria-hidden="true"></div>
     <input id="audioSeek" class="audio-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek within the Surah">
     <div class="audio-times"><span id="audioCurrentTime">0:00</span><span id="audioDuration">0:00</span></div>
+    <label class="vol-line"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><input id="audioVolume" class="audio-seek" type="range" min="0" max="100" value="100" aria-label="Recitation volume"><span>Recitation</span></label>
     <div class="player-controls">
       <button id="audioPrev" class="round-control" type="button" aria-label="Previous Surah"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5.7v12.6a.9.9 0 0 1-1.4.7L9.7 12.7a.9.9 0 0 1 0-1.4L18.6 5a.9.9 0 0 1 1.4.7z"/></svg></button>
       <button id="audioBack" class="round-control skip-control" type="button" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v4h4"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">15</text></svg></button>
@@ -241,7 +242,7 @@
       <button class="amb" type="button" data-amb="wind" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5M3 19h8"/></svg>Wind</button>
     </div>
     <div class="group">
-      <label class="row"><span>Volume</span><input id="ambVolume" class="audio-seek" type="range" min="0" max="100" value="50" aria-label="Ambience volume"></label>
+      <label class="row"><span>Background sound volume</span><input id="ambVolume" class="audio-seek" type="range" min="0" max="100" value="50" aria-label="Ambience volume"></label>
       <label class="row switch"><span>Only while recitation plays<small>Off: sounds keep going until you switch them off</small></span><input id="ambFollow" type="checkbox"></label>
       <label class="row switch"><span>Voice-reactive glow<small>The background brightens and shifts colour with the reciter's voice</small></span><input id="glowToggle" type="checkbox" checked></label>
     </div>
@@ -454,6 +455,12 @@
     <div class="sheet-grab"></div>
     <div class="sheet-head"><h3>Settings</h3><button class="sheet-done" data-close type="button">Done</button></div>
     <div class="about">
+      <div class="group" id="permGroup" hidden>
+        <div class="row"><span>App permissions<small id="permSummary">Checking…</small></span></div>
+        <div id="permList"></div>
+        <button class="row" id="permAll" type="button"><span>Allow everything the app needs<small>Opens each Android screen in turn</small></span></button>
+        <button class="row" id="permTest" type="button"><span>Test the adhan alarm<small>Plays it now, like at prayer time</small></span></button>
+      </div>
       <div class="group"><button class="row" id="plusRow" type="button"><span>Nur-l-Qur'an Plus<small id="plusState"></small></span></button></div>
       <div class="group">
         <div class="row" data-picker tabindex="0" role="button"><span>Appearance</span><select id="themeMode" aria-label="Appearance"><option value="auto" selected>Automatic</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
@@ -522,7 +529,9 @@
 <script src="./script.js?v=19"></script>
 <script src="./platform.js?v=19"></script>
 <script src="./native-speech.js?v=20"></script>
+<script src="./permissions.js?v=22"></script>
 <script src="./extras.js?v=19"></script>
+<script src="./ptcalc.js?v=22"></script>
 <script src="./prayer.js?v=19"></script>
 <script src="./azkar.js?v=19"></script>
 <script src="./home.js?v=19"></script>

@@ -658,6 +658,7 @@ function setPlaying(flag) {
   document.body.classList.toggle("is-playing", flag);
   if ("mediaSession" in navigator) { try { navigator.mediaSession.playbackState = flag ? "playing" : "paused"; } catch (_) {} }
   syncAmbience();
+  document.dispatchEvent(new CustomEvent("nurplaystate"));
   if (flag) startGlow(); else glowReset();
   if (window.syncReadPlay) window.syncReadPlay();
 }
@@ -765,9 +766,9 @@ function buildChain(ctx) {
   const f = (type, freq, q) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = freq; if (q) n.Q.value = q; return n; };
   const hp = f("highpass", 40), low = f("lowshelf", 110), mud = f("peaking", 300, 1), pres = f("peaking", 3200, 1), air = f("highshelf", 9000);
   const comp = ctx.createDynamicsCompressor(), out = ctx.createGain();
-  hp.connect(low); low.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(out); out.connect(ctx.destination);
+  hp.connect(low); low.connect(mud); mud.connect(pres); pres.connect(air); air.connect(comp); comp.connect(out); const vol = ctx.createGain(); out.connect(vol); vol.connect(ctx.destination);
   const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.6; comp.connect(an); /* listen-only tap for the glow */
-  return { input: hp, hp, low, mud, pres, air, comp, out, an };
+  return { input: hp, hp, low, mud, pres, air, comp, out, vol, an };
 }
 /* Voice-reactive glow: loudness drives how bright the background is, the voice's "brightness" (spectral
    centroid, a good stand-in for pitch) shifts its colour. Runs only while audio plays, tab visible. */
@@ -1294,3 +1295,61 @@ setupPwa();
 buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
 routeFromHash();
 init();
+
+
+/* ----- recitation volume (separate from the background-sound volume) ----- */
+function applyRecVolume() {
+  const sl = $("audioVolume"); if (!sl || !audioEl) return;
+  const v = Math.max(0, Math.min(1, Number(sl.value) / 100));
+  if (audioChain && audioChain.vol && audioEl._eq) { try { audioChain.vol.gain.setTargetAtTime(v, audioChain.vol.context.currentTime, 0.04); } catch (_) {} audioEl.volume = 1; }
+  else audioEl.volume = v;
+}
+(function () {
+  const sl = $("audioVolume"); if (!sl) return;
+  const saved = cache.get("opt-audioVolume"); if (saved !== null) sl.value = saved;
+  const paint = () => sl.style.setProperty("--fill", sl.value + "%");
+  paint();
+  sl.addEventListener("input", () => { paint(); applyRecVolume(); cache.set("opt-audioVolume", sl.value); });
+  /* the audio element is replaced when a new Surah loads, so re-apply whenever playback starts */
+  setInterval(() => { if (audioPlaying) applyRecVolume(); }, 1500);
+  document.addEventListener("reciterchange", applyRecVolume);
+  applyRecVolume();
+})();
+
+/* ----- real app: "Now playing" controls in the notification shade and on the lock screen ----- */
+let npLast = 0;
+function syncNowPlaying(force) {
+  if (!(window.Platform && Platform.isNative)) return;
+  const now = Date.now(); if (!force && now - npLast < 4000) return; npLast = now;
+  if (!audioSurah) { Platform.clearNowPlaying(); return; }
+  Platform.nowPlaying({ title: $("audioNowTitle").textContent || "", artist: $("audioNowMeta").textContent || "", playing: !!audioPlaying,
+    position: Math.round((audioEl.currentTime || 0) * 1000), duration: Math.round((isFinite(audioEl.duration) ? audioEl.duration : 0) * 1000) });
+}
+function initNativeAudioHooks() {
+  if (!(window.Platform && Platform.isNative)) return;
+  setInterval(() => { if (audioPlaying) syncNowPlaying(false); }, 5000);
+  document.addEventListener("nurplaystate", () => syncNowPlaying(true));
+  Platform.onMediaAction(a => {
+    if (!a) return;
+    if (a.action === "play" && !audioPlaying) $("audioPlay").click();
+    else if (a.action === "pause" && audioPlaying) $("audioPlay").click();
+    else if (a.action === "next") $("audioNext").click();
+    else if (a.action === "previous") $("audioPrev").click();
+    else if (a.action === "seek" && isFinite(audioEl.duration)) audioEl.currentTime = Math.max(0, (a.position || 0) / 1000);
+  });
+}
+
+/* ----- real app: the phone's back button / gesture ----- */
+function initNativeBack() {
+  if (!(window.Platform && Platform.isNative)) return;
+  const SUB = ["prayerPage", "qiblaPage", "azkarPage", "tasbihPage", "namesPage"];
+  Platform.onBack(() => {
+    const top = sheetStack[sheetStack.length - 1];
+    if (top) { closeSheet(top); return; }
+    if (SUB.includes(currentPage)) { goPage("morePage"); return; }
+    if (currentPage && currentPage !== "homePage") { goPage("homePage"); return; }
+    Platform.minimizeApp();
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => { initNativeAudioHooks(); initNativeBack(); });

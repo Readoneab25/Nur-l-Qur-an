@@ -91,18 +91,23 @@
 
   /* ---------- times ---------- */
   const mkKey = (y, m) => ["pt", (+S.lat).toFixed(2), (+S.lon).toFixed(2), methodId(), S.school, y + "-" + m].join("|");
+  let usedLocal = false;
   async function getMonth(y, m) {
     const key = mkKey(y, m), hit = safeJson(cache.get(key), null);
     if (hit) return hit;
-    if (!navigator.onLine) return null;
-    try {
-      const url = "https://api.aladhan.com/v1/calendar/" + y + "/" + m + "?latitude=" + S.lat + "&longitude=" + S.lon + "&method=" + methodId() + "&school=" + S.school;
-      const j = await (await fetch(url)).json();
-      if (j.code !== 200 || !Array.isArray(j.data)) throw Error("bad data");
-      const days = j.data.map(d => ({ d: Number(d.date.gregorian.day), h: { d: d.date.hijri.day, m: d.date.hijri.month.en, y: d.date.hijri.year }, t: Object.fromEntries(ALL.map(n => [n, String(d.timings[n]).slice(0, 5)])) }));
-      cache.set(key, JSON.stringify(days));
-      return days;
-    } catch (_) { return null; }
+    if (navigator.onLine) {
+      try {
+        const url = "https://api.aladhan.com/v1/calendar/" + y + "/" + m + "?latitude=" + S.lat + "&longitude=" + S.lon + "&method=" + methodId() + "&school=" + S.school;
+        const j = await (await fetch(url)).json();
+        if (j.code !== 200 || !Array.isArray(j.data)) throw Error("bad data");
+        const days = j.data.map(d => ({ d: Number(d.date.gregorian.day), h: { d: d.date.hijri.day, m: d.date.hijri.month.en, y: d.date.hijri.year }, t: Object.fromEntries(ALL.map(n => [n, String(d.timings[n]).slice(0, 5)])) }));
+        cache.set(key, JSON.stringify(days));
+        return days;
+      } catch (_) { /* fall through to the on-device calculation */ }
+    }
+    /* Offline or the service is unreachable: calculate on the phone. Not saved, so real data replaces it next time. */
+    try { if (window.PTCalc) { usedLocal = true; return PTCalc.month(y, m, S.lat, S.lon, methodId(), S.school); } } catch (_) {}
+    return null;
   }
   async function dayTimes(date) {
     const days = await getMonth(date.getFullYear(), date.getMonth() + 1);
@@ -122,7 +127,7 @@
   }
   async function refresh(force) {
     if (refreshing) return; refreshing = true;
-    try { P = await compute(); if (!P && S.lat != null) status(navigator.onLine ? "Couldn't load prayer times. Try again shortly." : "You're offline and these times aren't saved yet. Connect once to download them."); else if (P) status(""); }
+    try { usedLocal = false; P = await compute(); if (!P && S.lat != null) status(navigator.onLine ? "Couldn't load prayer times. Try again shortly." : "You're offline and these times aren't saved yet. Connect once to download them."); else if (P) status(usedLocal ? "Times calculated on this phone. They update when the online service is reachable." : ""); }
     finally { refreshing = false; }
     render(); scheduleNative();
     if (S.lat != null && navigator.onLine) { const n = new Date(); getMonth(n.getFullYear(), n.getMonth() + 2 > 12 ? 1 : n.getMonth() + 2).catch(() => {}); }
@@ -135,8 +140,9 @@
     for (let i = 0; i < 7; i++) {
       const d = new Date(); d.setDate(d.getDate() + i);
       const dt = await dayTimes(d); if (!dt) continue;
-      for (const n of PRAYERS) { const t = dt.t[n]; if (t > new Date() && S.adhan[n]) items.push({ id: Number(String(t.getTime()).slice(-9)), title: n + " prayer", body: "It is time for " + n + (S.label ? " in " + S.label : "") + ".", at: t }); }
+      for (const n of PRAYERS) { const t = dt.t[n]; if (t > new Date() && S.adhan[n]) items.push({ id: Number(String(t.getTime()).slice(-9)), title: n + " prayer", body: "It is time for " + n + (S.label ? " in " + S.label : "") + ".", at: t, name: n, time: hhmm(t), label: S.label || "", sound: true }); }
     }
+    syncNativeVoice();
     Platform.schedulePrayerAlarms(items);
   }
   function hijriText(date) {
@@ -194,6 +200,15 @@
     const v = ADHANS.find(a => a[0] === S.voice) || ADHANS[0];
     try { const r = await caches.match(v[2], { cacheName: AUDIO_CACHE }); if (r) return URL.createObjectURL(await r.blob()); } catch (_) {}
     return v[2];
+  }
+  /* Real app: tell the phone which recording to play at prayer time (it downloads and keeps its own copy). */
+  let sentVoice = "";
+  function syncNativeVoice() {
+    if (!Platform.isNative) return;
+    const v = ADHANS.find(a => a[0] === S.voice) || ADHANS[0];
+    if (sentVoice === v[2]) return;
+    sentVoice = v[2];
+    Platform.setAdhanUrl(v[2]).then(ok => { if (!ok) sentVoice = ""; });
   }
   const AR = { Fajr: "الفجر", Dhuhr: "الظهر", Asr: "العصر", Maghrib: "المغرب", Isha: "العشاء" };
   function fillAdhanCard(name, time) {
@@ -332,7 +347,7 @@
     on("qiblaEnable", "click", enableCompass);
     on("prMethod", "change", e => { S.method = e.target.value; save(); refresh(true); });
     on("prSchool", "change", e => { S.school = Number(e.target.value); save(); refresh(true); });
-    on("prVoice", "change", e => { if (window.Premium && !Premium.allow("adhanVoice", e.target.value)) { e.target.value = S.voice; return; } S.voice = e.target.value; save(); });
+    on("prVoice", "change", e => { if (window.Premium && !Premium.allow("adhanVoice", e.target.value)) { e.target.value = S.voice; return; } S.voice = e.target.value; save(); syncNativeVoice(); });
     on("prHijri", "change", e => { S.hijri = Number(e.target.value); save(); render(); });
     on("prMaster", "change", e => { S.master = e.target.checked; save(); scheduleNative(); });
     on("prPreview", "click", () => playAdhan("Adhan preview"));
