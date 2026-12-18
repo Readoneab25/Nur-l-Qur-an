@@ -34,6 +34,8 @@ public class MainActivity extends BridgeActivity {
             if (previous != null) previous.uncaughtException(t, e);
         });
         registerPlugin(NurFocusPlugin.class);
+        registerPlugin(NurAdhanPlugin.class);
+        registerPlugin(NurMediaPlugin.class);
         crumb("onCreate");
         super.onCreate(savedInstanceState);
 
