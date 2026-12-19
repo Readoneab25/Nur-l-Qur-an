@@ -464,5 +464,9 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 .vol-line input{flex:1}
 .perm-item{width:100%;text-align:left}
 .perm-state{font-style:normal;font:700 11px var(--mono);letter-spacing:.04em;padding:5px 10px;border-radius:999px;white-space:nowrap;margin-left:auto}
-.perm-state.ok{background:rgba(48,209,88,.16);color:#30d158}
-.perm-state.warn{background:rgba(255,159,10,.16);color:#ff9f0a}
+.perm-state.ok{background:rgba(127,220,174,.16);color:var(--ok)}
+.perm-state.warn{background:rgba(240,185,90,.16);color:var(--warn)}
+/* light mode: darker text and a stronger pill so "Allowed" stays readable on light backgrounds */
+:root[data-theme="light"] .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}
+:root[data-theme="light"] .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}:root:not([data-theme="dark"]) .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}}

@@ -1353,3 +1353,20 @@ function initNativeBack() {
 }
 
 document.addEventListener("DOMContentLoaded", () => { initNativeAudioHooks(); initNativeBack(); });
+
+
+/* ----- offline: quietly save the whole Qur'an text (Arabic + English) once, so any Surah opens with no internet ----- */
+async function prefetchQuranText() {
+  if (cache.get("prefetch-v1") === "done" || !navigator.onLine) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  let ok = true;
+  for (let n = 1; n <= 114; n++) {
+    for (const ed of ["quran-uthmani", "en.sahih"]) {
+      try { const r = await fetch(API + "/surah/" + n + "/" + ed); if (!r.ok) ok = false; await r.arrayBuffer(); } catch (_) { ok = false; }
+      await new Promise(r => setTimeout(r, 120));
+    }
+    if (!navigator.onLine) return;
+  }
+  if (ok) cache.set("prefetch-v1", "done");
+}
+window.addEventListener("load", () => setTimeout(() => { prefetchQuranText().catch(() => {}); }, 12000));
