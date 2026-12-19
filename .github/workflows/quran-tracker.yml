@@ -1,0 +1,25 @@
+name: Quran tracker tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "hifz-teacher/quran-tracker.js"
+      - "hifz-teacher/matcher.js"
+      - "engine-tests/**"
+      - ".github/workflows/quran-tracker.yml"
+  push:
+    branches: ["engine/native-quran-asr"]
+    paths:
+      - "hifz-teacher/quran-tracker.js"
+      - "hifz-teacher/matcher.js"
+      - "engine-tests/**"
+      - ".github/workflows/quran-tracker.yml"
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test engine-tests/quran-tracker.test.js
