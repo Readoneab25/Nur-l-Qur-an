@@ -21,6 +21,7 @@ public class NurFocusPlugin extends Plugin {
     private AudioFocusRequest focusRequest;
     private int previousFilter = -1;
     private boolean active = false;
+    private boolean beepMuted = false;
 
     @PluginMethod
     public void enter(PluginCall call) {
@@ -46,6 +47,15 @@ public class NurFocusPlugin extends Plugin {
                     nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS);
                     dndGranted = true;
                 }
+            }
+            if (call.getBoolean("muteBeep", true)) {
+                /* Android's recogniser beeps every time it restarts; keep those quiet while you recite. */
+                try {
+                    AudioManager am2 = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    am2.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_MUTE, 0);
+                    am2.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_MUTE, 0);
+                    beepMuted = true;
+                } catch (Exception ignored) { }
             }
             if (call.getBoolean("keepScreenOn", true)) {
                 getActivity().runOnUiThread(() -> getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON));
@@ -108,6 +118,14 @@ public class NurFocusPlugin extends Plugin {
             if (focusRequest != null) {
                 ((AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(focusRequest);
                 focusRequest = null;
+            }
+            if (beepMuted) {
+                try {
+                    AudioManager am2 = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    am2.adjustStreamVolume(AudioManager.STREAM_NOTIFICATION, AudioManager.ADJUST_UNMUTE, 0);
+                    am2.adjustStreamVolume(AudioManager.STREAM_SYSTEM, AudioManager.ADJUST_UNMUTE, 0);
+                } catch (Exception ignored) { }
+                beepMuted = false;
             }
             if (previousFilter >= 0) {
                 NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
