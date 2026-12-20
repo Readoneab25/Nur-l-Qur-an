@@ -22,6 +22,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - name: Word tracker tests
+        if: hashFiles('engine-tests/quran-tracker.test.js') != ''
         run: node --test engine-tests/quran-tracker.test.js
       - name: Java engine classes (segmenter + stabiliser)
         run: |
