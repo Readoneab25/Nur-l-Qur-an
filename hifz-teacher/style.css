@@ -775,3 +775,33 @@ button:disabled{opacity:.42;cursor:not-allowed}
 @media(hover:hover) and (pointer:fine){
   .cont:hover,.more-tile:hover,.secondary-btn:hover,.sheet-item:hover{background:var(--fill2)}
 }
+
+
+/* Visual guidance: compact icon-led headings and readable status cards. */
+.section-heading>div:first-child{position:relative;padding-left:30px;min-width:0}
+.section-heading .section-mark{position:absolute;left:0;top:4px;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.status-line:not(#namesCount){
+  display:flex;align-items:flex-start;gap:11px;min-height:48px;margin:14px 0 2px;padding:12px 14px;
+  border:1px solid var(--line);border-radius:16px;background:var(--fill);color:var(--text);
+  font-size:13px;line-height:1.45;overflow-wrap:anywhere;
+}
+.status-line[hidden]{display:none!important}
+.status-icon{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--fill2);color:var(--muted)}
+.status-icon svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.status-line[data-tone="success"] .status-icon{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.status-line[data-tone="warning"] .status-icon{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.status-line[data-tone="error"]{border-color:color-mix(in srgb,var(--bad) 38%,var(--line));background:color-mix(in srgb,var(--bad) 7%,var(--glass))}
+.status-line[data-tone="error"] .status-icon{color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.status-copy{flex:1;min-width:0}
+.toast-region{position:fixed;z-index:120;top:calc(env(safe-area-inset-top) + 70px);left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 24px));display:grid;gap:9px;pointer-events:none}
+.toast-card{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:18px;background:var(--bg);box-shadow:0 12px 34px var(--shadow);pointer-events:auto;animation:toastIn .22s ease-out}
+.toast-card .toast-icon{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--fill2);color:var(--muted)}
+.toast-card .toast-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.toast-card[data-tone="error"]{border-color:color-mix(in srgb,var(--bad) 42%,var(--line))}
+.toast-card[data-tone="error"] .toast-icon{color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,transparent)}
+.toast-copy{flex:1;min-width:0;font-size:13px;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+.toast-title{display:block;margin-bottom:2px;font:700 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toast-close{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--muted)}
+.toast-close svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.toast-card{animation:none}}
