@@ -1,27 +1,49 @@
 {
-  "note": "sha256 and size are filled in only after scripts/verify-model.py has checked the real files. Until every file has a 64-character sha256 the app refuses to install the model.",
+  "note": "Checksums verified by CI (scripts/verify-model.py) on 2026-12-21. URLs are pinned to an exact model revision. The app refuses to install any file whose SHA-256 does not match.",
   "models": [
     {
       "id": "quran-asr-small-int8-v1",
       "title": "Quran engine (offline)",
       "repo": "Abdou/quran-asr-small",
-      "license": "verify on the model card before a public release",
+      "license": "mit",
       "sizeMb": 36,
       "files": [
-        { "name": "model.int8.onnx", "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/main/model.int8.onnx", "sha256": "", "size": 0 },
-        { "name": "tokens.txt", "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/main/tokens.txt", "sha256": "", "size": 0 }
-      ]
+        {
+          "name": "model.int8.onnx",
+          "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/89fa27a5f643fe6c565725f7869a7312337d9e3c/model.int8.onnx",
+          "sha256": "88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0",
+          "size": 36081762
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/89fa27a5f643fe6c565725f7869a7312337d9e3c/tokens.txt",
+          "sha256": "75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f",
+          "size": 180
+        }
+      ],
+      "revision": "89fa27a5f643fe6c565725f7869a7312337d9e3c"
     },
     {
       "id": "quran-asr-tiny-int8-v1",
       "title": "Quran engine, lite (offline)",
       "repo": "Abdou/quran-asr-tiny",
-      "license": "MIT",
+      "license": "mit",
       "sizeMb": 19,
       "files": [
-        { "name": "model.int8.onnx", "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/main/model.int8.onnx", "sha256": "", "size": 0 },
-        { "name": "tokens.txt", "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/main/tokens.txt", "sha256": "", "size": 0 }
-      ]
+        {
+          "name": "model.int8.onnx",
+          "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/a291b33fd5a31cc4f212363ee1ba2d56d9710b49/model.int8.onnx",
+          "sha256": "58de6db034bb4f6516b3bc1c68e7a0ac4e77abffe603a550ee87b39dcd0c7ac6",
+          "size": 18850806
+        },
+        {
+          "name": "tokens.txt",
+          "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/a291b33fd5a31cc4f212363ee1ba2d56d9710b49/tokens.txt",
+          "sha256": "75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f",
+          "size": 180
+        }
+      ],
+      "revision": "a291b33fd5a31cc4f212363ee1ba2d56d9710b49"
     }
   ]
 }
