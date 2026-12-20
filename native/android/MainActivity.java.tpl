@@ -36,6 +36,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NurFocusPlugin.class);
         registerPlugin(NurAdhanPlugin.class);
         registerPlugin(NurMediaPlugin.class);
+        __ENGINE_REGISTER__
         crumb("onCreate");
         super.onCreate(savedInstanceState);
 
