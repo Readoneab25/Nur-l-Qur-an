@@ -7,9 +7,12 @@ const cfg = JSON.parse(readFileSync("capacitor.config.json", "utf8"));
 const ver = JSON.parse(readFileSync("hifz-teacher/version.json", "utf8"));
 const pkg = cfg.appId, dir = join("android/app/src/main/java", ...pkg.split("."));
 mkdirSync(dir, { recursive: true });
+const ENGINE = process.env.ENGINE !== "0";
+const ENGINE_FILES = ["NurRecognizerPlugin", "QuranAsrEngine", "ModelStore", "WordSegmenter", "HypothesisStabilizer", "AsrWord"];
 for (const f of ["MainActivity", "NurFocusPlugin", "CrashGate", "NurAdhanPlugin", "NurMediaPlugin", "MediaService", "AdhanScheduler", "AdhanReceiver", "BootReceiver", "AdhanService", "AdhanActivity"]) {
-  writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg).replaceAll("__APP_URL__", (cfg.server && cfg.server.url) || ""));
+  writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg).replaceAll("__APP_URL__", (cfg.server && cfg.server.url) || "").replaceAll("__ENGINE_REGISTER__", ENGINE ? "registerPlugin(NurRecognizerPlugin.class);" : ""));
 }
+if (ENGINE) for (const f of ENGINE_FILES) writeFileSync(join(dir, f + ".java"), readFileSync(`native/android/${f}.java.tpl`, "utf8").replaceAll("__PACKAGE__", pkg));
 
 /* manifest permissions */
 const mf = "android/app/src/main/AndroidManifest.xml";
@@ -55,6 +58,24 @@ try {
 
 /* app icon from app-icon/icon.svg (replace that file to change the logo) */
 try { await (await import("./make-icons.mjs")).makeIcons(); } catch (e) { console.warn("::warning::Icon step skipped: " + e.message); }
+
+/* Offline Quran engine: the official sherpa-onnx Android release (pinned and checksum-verified). */
+const SHERPA = { version: "2.0.4", sha256: "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc" };
+if (ENGINE) {
+  const { createHash } = await import("node:crypto");
+  const url = `https://github.com/k2-fsa/sherpa-onnx/releases/download/v${SHERPA.version}/sherpa-onnx-${SHERPA.version}.aar`;
+  const r = await fetch(url); if (!r.ok) throw new Error("sherpa-onnx download failed: HTTP " + r.status);
+  const bytes = Buffer.from(await r.arrayBuffer());
+  const got = createHash("sha256").update(bytes).digest("hex");
+  if (got !== SHERPA.sha256) throw new Error(`sherpa-onnx checksum mismatch: expected ${SHERPA.sha256}, got ${got}`);
+  mkdirSync("android/app/libs", { recursive: true });
+  writeFileSync(`android/app/libs/sherpa-onnx-${SHERPA.version}.aar`, bytes);
+  let gg = readFileSync("android/app/build.gradle", "utf8");
+  gg = gg.replace("dependencies {", `dependencies {\n    implementation files('libs/sherpa-onnx-${SHERPA.version}.aar')`);
+  gg = gg.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters 'arm64-v8a' }");
+  writeFileSync("android/app/build.gradle", gg);
+  console.log("Engine: sherpa-onnx " + SHERPA.version + " added (arm64-v8a only)");
+}
 
 /* version + signing */
 const gf = "android/app/build.gradle";
