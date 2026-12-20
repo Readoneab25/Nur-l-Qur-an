@@ -33,7 +33,11 @@ public class MediaService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
-        if (ACTION_CLEAR.equals(action)) { teardown(); return START_NOT_STICKY; }
+        if (ACTION_CLEAR.equals(action)) {
+            /* if Android started us as a foreground service, answer it before shutting down */
+            try { ensureChannelAndPlaceholder(); } catch (Exception ignored) { }
+            teardown(); return START_NOT_STICKY;
+        }
         if (ACTION_PREV.equals(action)) { NurMediaPlugin.emit("previous", 0); return START_NOT_STICKY; }
         if (ACTION_NEXT.equals(action)) { NurMediaPlugin.emit("next", 0); return START_NOT_STICKY; }
         if (ACTION_TOGGLE.equals(action)) { NurMediaPlugin.emit(playing ? "pause" : "play", 0); return START_NOT_STICKY; }
@@ -57,14 +61,21 @@ public class MediaService extends Service {
         session.setActive(true);
 
         Notification n = build();
-        if (playing) {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIF_ID, n);
-        } else {
-            stopForeground(false);   // keep the notification, but let the user swipe it away
+        /* Android requires startForeground() right after startForegroundService(), whatever the player state is.
+           Skipping it when paused made Android kill the app 5 seconds later. */
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        else startForeground(NOTIF_ID, n);
+        if (!playing) {
+            stopForeground(Service.STOP_FOREGROUND_DETACH);   // paused: keep the notification, but let the user swipe it away
             ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIF_ID, n);
         }
         return START_NOT_STICKY;
+    }
+
+    private void ensureChannelAndPlaceholder() {
+        createChannel();
+        Notification n = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Nur-l-Qur'an").build();
+        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK); else startForeground(NOTIF_ID, n);
     }
 
     private void ensureSession() {
