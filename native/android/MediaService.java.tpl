@@ -46,6 +46,17 @@ public class MediaService extends Service {
 
         createChannel();
         ensureSession();
+
+        // Android requires a service started with startForegroundService() to call
+        // startForeground() before the startup deadline, even for paused metadata updates.
+        // Promote first so Android 15 cannot throw ForegroundServiceDidNotStartInTimeException.
+        Notification initial = build();
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIF_ID, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(NOTIF_ID, initial);
+        }
+
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
@@ -57,12 +68,12 @@ public class MediaService extends Service {
         session.setActive(true);
 
         Notification n = build();
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (playing) {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-            else startForeground(NOTIF_ID, n);
+            nm.notify(NOTIF_ID, n);
         } else {
-            stopForeground(false);   // keep the notification, but let the user swipe it away
-            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(NOTIF_ID, n);
+            stopForeground(false);   // keep the paused notification after foreground promotion
+            nm.notify(NOTIF_ID, n);
         }
         return START_NOT_STICKY;
     }
