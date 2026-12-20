@@ -330,11 +330,15 @@ body.is-listening[data-page="hifzPage"] .app-shell{padding-top:calc(56px + env(s
 .switch-inline input:checked::after{transform:translateX(20px);background:var(--btn-text)}
 .actions-row.two{grid-template-columns:1fr 1fr;margin:0 0 10px}
 .cont-grid{display:grid;grid-template-columns:1fr;gap:10px}
-.cont{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 16px;border-radius:var(--r2);background:var(--fill);border:1px solid var(--line);text-align:left;width:100%}
+.cont{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;padding:14px 15px;border-radius:var(--r2);background:var(--fill);border:1px solid var(--line);text-align:left;width:100%;min-height:78px;transition:background .2s,border-color .2s}
 .cont:active{background:var(--fill2)}
+.cont-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--accent-soft);color:var(--accent)}
+.cont-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.cont-copy{display:grid;gap:2px;min-width:0}
 .cont-k{font:700 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-.cont b{font-size:17px}
-.cont small{color:var(--muted);font-size:13px}
+.cont b{font-size:16px;line-height:1.3}
+.cont small{color:var(--muted);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.cont-arrow{width:17px;height:17px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .stat{padding:12px 6px;border-radius:var(--r2);background:var(--fill);border:1px solid var(--line);text-align:center}
 .stat b{display:block;font:700 18px var(--dotfont)}
@@ -474,25 +478,9 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 
 /* Unified Apple × Nothing refinement — full application.
    CSS-only: all existing page markup, IDs, event handlers and app data remain intact. */
-:root{
-  --bg:#101114;--text:#f1f0ed;--muted:rgba(241,240,237,.68);--faint:rgba(241,240,237,.46);
-  --glass:rgba(29,30,34,.88);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.105);
-  --line:rgba(255,255,255,.10);--btn:#f1f0ed;--btn-text:#17181b;
-  --accent:#e84d47;--accent-soft:rgba(232,77,71,.18);--dot:rgba(255,255,255,.055);
-  --shadow:rgba(0,0,0,.20);--r:25px;--r2:18px;
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;--bg:#101114;--text:#f1f0ed;--muted:rgba(241,240,237,.68);--faint:rgba(241,240,237,.46);
-  --glass:rgba(29,30,34,.88);--fill:rgba(255,255,255,.055);--fill2:rgba(255,255,255,.105);
-  --line:rgba(255,255,255,.10);--btn:#f1f0ed;--btn-text:#17181b;--accent:#e84d47;
-  --accent-soft:rgba(232,77,71,.18);--dot:rgba(255,255,255,.055);--shadow:rgba(0,0,0,.24);
-}
-:root[data-theme="light"]{
-  color-scheme:light;--bg:#f0efec;--text:#191a1d;--muted:rgba(25,26,29,.68);--faint:rgba(25,26,29,.46);
-  --glass:rgba(255,255,255,.88);--fill:rgba(25,26,29,.035);--fill2:rgba(25,26,29,.075);
-  --line:rgba(25,26,29,.09);--btn:#191a1d;--btn-text:#f7f6f2;--accent:#d94740;
-  --accent-soft:rgba(217,71,64,.13);--dot:rgba(25,26,29,.055);--shadow:rgba(25,26,29,.085);
-}
+/* Keep the exact background and colour palette from the main branch.
+   Theme values are defined by the original :root and data-theme rules above. */
+:root{--r:26px;--r2:18px}
 body{font-size:15px;line-height:1.55;background-color:var(--bg)}
 body::before{background-size:22px 22px;opacity:.65;pointer-events:none}
 .ambient{opacity:.08;filter:saturate(.65)}
