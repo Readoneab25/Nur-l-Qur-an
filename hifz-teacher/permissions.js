@@ -75,5 +75,7 @@
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  /* the offline Quran engine loads itself here so no other page file has to change */
+  try { const s = document.createElement("script"); s.src = "./native-quran-engine.js?v=1"; s.defer = true; document.head.appendChild(s); } catch (_) {}
   root.NurPermissions = { refresh, allowAll };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,0 +1,27 @@
+{
+  "note": "sha256 and size are filled in only after scripts/verify-model.py has checked the real files. Until every file has a 64-character sha256 the app refuses to install the model.",
+  "models": [
+    {
+      "id": "quran-asr-small-int8-v1",
+      "title": "Quran engine (offline)",
+      "repo": "Abdou/quran-asr-small",
+      "license": "verify on the model card before a public release",
+      "sizeMb": 36,
+      "files": [
+        { "name": "model.int8.onnx", "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/main/model.int8.onnx", "sha256": "", "size": 0 },
+        { "name": "tokens.txt", "url": "https://huggingface.co/Abdou/quran-asr-small/resolve/main/tokens.txt", "sha256": "", "size": 0 }
+      ]
+    },
+    {
+      "id": "quran-asr-tiny-int8-v1",
+      "title": "Quran engine, lite (offline)",
+      "repo": "Abdou/quran-asr-tiny",
+      "license": "MIT",
+      "sizeMb": 19,
+      "files": [
+        { "name": "model.int8.onnx", "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/main/model.int8.onnx", "sha256": "", "size": 0 },
+        { "name": "tokens.txt", "url": "https://huggingface.co/Abdou/quran-asr-tiny/resolve/main/tokens.txt", "sha256": "", "size": 0 }
+      ]
+    }
+  ]
+}
