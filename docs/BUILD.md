@@ -42,3 +42,6 @@ Replace `app-icon/icon.svg` (full artwork, square) and optionally `app-icon/fore
 - **Now playing:** a notification and lock-screen controls (play, pause, next, previous, seek) while a recitation plays.
 - **Permissions centre:** Settings -> App permissions shows each permission, what is missing, and opens the right Android screen. A guided setup also appears on first launch.
 - **Phones that kill background apps (Infinix/Tecno/Xiaomi/Huawei and others):** allow "Autostart" and set battery to "Unrestricted/No restrictions" for the app, or the adhan can be blocked by the phone itself.
+
+## Offline Quran engine (branch engine/native-quran-asr)
+`npm run android:prepare` adds the pinned sherpa-onnx 2.0.4 Android library (checksum-verified, arm64 only) and the engine classes. Set `ENGINE=0` to build without it. Models are downloaded by the user inside the app, never bundled.
