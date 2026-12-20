@@ -36,11 +36,78 @@ async function getJson(url) {
   } finally { clearTimeout(timer); }
 }
 const MIRROR = { hifzStatus: "liveStatus", heardText: "liveHeard", heardFeedback: "liveMatch", listenState: "liveState", micHint: "liveHint", positionText: "livePos", hifzPercent: "livePercent" };
+function statusTone(text) {
+  if (/(could not|failed|error|denied|unable|not available|unsupported|blocked|check your connection)/i.test(text)) return "error";
+  if (/(possible|may have|not heard|mismatch|slow connection|waiting for|review)/i.test(text)) return "warning";
+  if (/(masha allah|complete|saved|set for|started over|surah loaded|following your recitation|moved to|skipped one word|success)/i.test(text)) return "success";
+  return "info";
+}
+const STATUS_ICONS = {
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  success: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
+  warning: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4M12 16h.01"/></svg>',
+  error: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>'
+};
+function notifyCard(message, tone) {
+  if (tone !== "error") return;
+  const region = document.getElementById("toastRegion");
+  if (!region) return;
+  const key = String(message).trim();
+  const now = Date.now();
+  window.__nurToastSeen = window.__nurToastSeen || {};
+  if (window.__nurToastSeen[key] && now - window.__nurToastSeen[key] < 5000) return;
+  window.__nurToastSeen[key] = now;
+  const card = document.createElement("div");
+  card.className = "toast-card"; card.dataset.tone = tone; card.setAttribute("role", "alert");
+  const icon = document.createElement("span"); icon.className = "toast-icon"; icon.innerHTML = STATUS_ICONS[tone];
+  const copy = document.createElement("div"); copy.className = "toast-copy";
+  const title = document.createElement("span"); title.className = "toast-title"; title.textContent = "Something needs attention";
+  const body = document.createElement("span"); body.textContent = key;
+  copy.append(title, body);
+  const close = document.createElement("button"); close.className = "toast-close"; close.type = "button"; close.setAttribute("aria-label", "Dismiss notification");
+  close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+  close.addEventListener("click", () => card.remove());
+  card.append(icon, copy, close); region.prepend(card);
+  while (region.children.length > 3) region.lastElementChild.remove();
+  window.setTimeout(() => { if (card.isConnected) card.remove(); }, 6500);
+}
 function safeText(el, value) {
   if (!el) return;
   const t = value == null ? "" : String(value);
-  el.textContent = t;
+  if (el.classList && el.classList.contains("status-line") && el.id !== "namesCount") {
+    const tone = statusTone(t);
+    el.replaceChildren();
+    el.dataset.tone = tone;
+    el.hidden = !t.trim();
+    if (t.trim()) {
+      const icon = document.createElement("span"); icon.className = "status-icon"; icon.innerHTML = STATUS_ICONS[tone];
+      const copy = document.createElement("span"); copy.className = "status-copy"; copy.textContent = t;
+      el.append(icon, copy);
+      notifyCard(t, tone);
+    }
+  } else el.textContent = t;
   const m = MIRROR[el.id]; if (m) { const mt = document.getElementById(m); if (mt) mt.textContent = t; }
+}
+function decorateSectionHeadings() {
+  const icons = [
+    [/continue|pick up/i, '<path d="M4 12h14M12 6l6 6-6 6"/><path d="M4 5v14"/>'],
+    [/today|glance|activity|journey/i, '<path d="M4 19V5M4 19h16"/><path d="m7 14 4-4 3 3 5-6"/>'],
+    [/favorite|reciter/i, '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'],
+    [/playlist/i, '<path d="M4 6h16M4 12h11M4 18h8"/><path d="m17 15 4 3-4 3z"/>'],
+    [/mushaf|read|surah/i, '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 0 4 23z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5A2.5 2.5 0 0 1 20 23z"/>'],
+    [/prayer|ambience|sound|listen/i, '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/>']
+  ];
+  document.querySelectorAll(".section-heading>div:first-child").forEach(host => {
+    if (host.querySelector(".section-mark")) return;
+    const label = host.querySelector(".label");
+    const heading = host.querySelector("h2");
+    const text = (label && label.textContent || "") + " " + (heading && heading.textContent || "");
+    const match = icons.find(([re]) => re.test(text));
+    if (!match) return;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("class", "section-mark"); svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML = match[1]; host.prepend(svg);
+  });
 }
 function matchMode() { const s = $("matchMode"); return (s && s.value) || "balanced"; }
 
@@ -1291,6 +1358,7 @@ $("gateStart").addEventListener("click", () => { gateOk = true; if ($("gateRemem
 $("gateSkip").addEventListener("click", () => { gateOk = true; if ($("gateRemember").checked) cache.set("gateOff", "1"); closeSheet($("gateSheet")); startListening(); });
 if (typeof ResizeObserver !== "undefined" && $("liveBar")) new ResizeObserver(() => { const h = $("liveBar").offsetHeight; if (h) document.documentElement.style.setProperty("--live-h", Math.min(260, h + 14) + "px"); }).observe($("liveBar"));
 
+decorateSectionHeadings();
 setupPwa();
 buildReciters(); buildEq(); setPlaying(false); refreshLocal(); syncDock();
 routeFromHash();
