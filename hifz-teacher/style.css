@@ -470,3 +470,205 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 :root[data-theme="light"] .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}
 :root[data-theme="light"] .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}
 @media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}:root:not([data-theme="dark"]) .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}}
+
+
+/* v11 — Apple × Nothing visual refinement.
+   Presentation-only overrides: keep existing DOM, controls, IDs and app logic intact. */
+:root{
+  --bg:#101114;
+  --text:#f2f1ee;
+  --muted:rgba(242,241,238,.68);
+  --faint:rgba(242,241,238,.46);
+  --glass:rgba(30,31,35,.82);
+  --fill:rgba(255,255,255,.055);
+  --fill2:rgba(255,255,255,.105);
+  --line:rgba(255,255,255,.095);
+  --btn:#f1f0ec;
+  --btn-text:#151619;
+  --accent:#ed514b;
+  --accent-soft:rgba(237,81,75,.2);
+  --r:25px;
+  --r2:18px;
+}
+@media(prefers-color-scheme:light){
+  :root{
+    --bg:#f1f0ed;
+    --text:#17181b;
+    --muted:rgba(23,24,27,.68);
+    --faint:rgba(23,24,27,.48);
+    --glass:rgba(255,255,255,.84);
+    --fill:rgba(25,26,29,.035);
+    --fill2:rgba(25,26,29,.075);
+    --line:rgba(25,26,29,.075);
+    --btn:#17181b;
+    --btn-text:#f7f6f2;
+    --accent:#d94740;
+    --accent-soft:rgba(217,71,64,.16);
+    --shadow:rgba(24,25,28,.09);
+  }
+}
+body{
+  background:var(--bg);
+  letter-spacing:-.012em;
+}
+body::before{
+  background:radial-gradient(var(--dot) .85px,transparent 1.45px) 0 0/20px 20px;
+  opacity:.72;
+}
+.appbar{
+  grid-template-columns:48px minmax(0,1fr) 88px;
+  padding-left:14px;
+  padding-right:14px;
+}
+.appbar .icon-btn{
+  width:42px;height:42px;
+  background:var(--glass);
+  border:1px solid var(--line);
+  box-shadow:0 3px 12px var(--shadow);
+}
+.appbar-right{display:flex;justify-content:flex-end;gap:4px}
+.appbar-title{font-size:11px;letter-spacing:.18em}
+.app-shell{
+  max-width:760px;
+  padding-left:18px;
+  padding-right:18px;
+}
+.large-title{padding:20px 4px 19px}
+.large-title h1{
+  font-size:clamp(48px,13vw,76px);
+  line-height:.98;
+  letter-spacing:-.035em;
+}
+.large-title p{max-width:39ch;line-height:1.55}
+.label{letter-spacing:.19em;font-size:10.5px}
+.label::before{width:7px;height:7px;box-shadow:0 0 0 3px var(--accent-soft)}
+.card{
+  padding:19px;
+  margin-bottom:15px;
+  border-radius:var(--r);
+  box-shadow:0 8px 26px var(--shadow);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+.section-heading{margin-bottom:13px}
+.section-heading h2{font-size:23px;letter-spacing:-.035em}
+.prayer-card{
+  color:#f5f4f0;
+  background:linear-gradient(145deg,#25262a,#151619);
+  border-color:rgba(255,255,255,.1);
+  box-shadow:0 12px 30px rgba(0,0,0,.18);
+}
+.prayer-card .label,.prayer-card .pc-sub{color:rgba(255,255,255,.68)}
+.prayer-card .pc-name,.prayer-card .pc-count{color:#fff}
+.prayer-card .pc-count{font-variant-numeric:tabular-nums}
+.cont-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cont{
+  min-height:142px;
+  justify-content:space-between;
+  padding:14px 12px;
+  border-radius:20px;
+  background:var(--fill);
+  border-color:var(--line);
+  transition:transform .18s ease,background .18s ease,border-color .18s ease;
+}
+.cont:active{transform:scale(.975);background:var(--fill2)}
+.cont-k{font-size:9px;letter-spacing:.16em;color:var(--accent)}
+.cont b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.cont small{font-size:12px;line-height:1.35}
+.stats-grid{gap:9px}
+.stat{
+  min-width:0;
+  padding:14px 6px;
+  border-radius:18px;
+  background:var(--fill);
+  border-color:var(--line);
+}
+.stat b{font-size:clamp(16px,4.6vw,21px);letter-spacing:-.04em}
+.stat small{font-size:9px;letter-spacing:.07em}
+.main-nav{
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:3px;
+  padding:6px;
+  border-radius:28px;
+  background:var(--glass);
+  border-color:var(--line);
+  box-shadow:0 12px 36px var(--shadow);
+}
+.nav-btn{
+  min-height:58px;
+  justify-content:center;
+  gap:4px;
+  padding:7px 1px 6px;
+  border-radius:20px;
+  font-size:9px;
+  letter-spacing:.09em;
+}
+.nav-btn svg{width:21px;height:21px}
+.nav-btn.active{
+  color:var(--text);
+  background:var(--fill2);
+  position:relative;
+}
+.nav-btn.active::after{
+  content:"";
+  width:5px;height:5px;
+  position:absolute;
+  bottom:3px;
+  left:50%;
+  transform:translateX(-50%);
+  border-radius:50%;
+  background:var(--accent);
+}
+.bottom-stack{gap:8px}
+.dock{
+  border-radius:23px;
+  box-shadow:0 10px 30px var(--shadow);
+}
+.dock-btn{min-width:46px;min-height:46px}
+.dock-btn.main{box-shadow:0 3px 12px var(--shadow)}
+.primary-btn,.secondary-btn,.chip-btn,.round-control,.play-control,.nav-btn,.icon-btn{
+  -webkit-tap-highlight-color:transparent;
+}
+.primary-btn{
+  min-height:58px;
+  border-radius:18px;
+  font-weight:700;
+  letter-spacing:-.02em;
+}
+.secondary-btn{min-height:48px;border-radius:15px}
+.group{border-radius:20px}
+.row{min-height:58px}
+.row:focus-within{background:var(--fill2)}
+.mode-choice{min-height:44px;border-radius:14px}
+.segmented{border-radius:17px;padding:4px}
+.mushaf{line-height:2.35}
+.reader-ayah{padding:17px 2px}
+.now-playing{padding:22px}
+.play-control{width:76px;height:76px}
+.round-control{width:48px;height:48px}
+.search-input{border-radius:16px}
+.sheet{
+  border-radius:28px 28px 0 0;
+  box-shadow:0 -14px 44px rgba(0,0,0,.16);
+}
+:where(button,a,input,select,[role="button"]):focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+@media(max-width:380px){
+  .app-shell{padding-left:14px;padding-right:14px}
+  .card{padding:16px}
+  .cont-grid{gap:7px}
+  .cont{min-height:136px;padding:12px 9px}
+  .cont b{font-size:13.5px}
+  .cont small{font-size:11px}
+  .nav-btn{font-size:8px}
+  .nav-btn svg{width:20px;height:20px}
+}
+@media(min-width:600px){
+  .cont{min-height:154px;padding:18px}
+  .cont b{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cont,.card,.nav-btn,.dock,.primary-btn,.secondary-btn{transition:none!important}
+}
