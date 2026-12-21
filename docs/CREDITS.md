@@ -14,3 +14,7 @@
 - Adhkar translations are from the Fitrahive dua-dhikr data (MIT licence): https://github.com/fitrahive/dua-dhikr
 - Qur'anic duas show the English of the verses they come from: the Saheeh International translation as published in the fawazahmed0 quran-api edition (eng-ummmuhammad). Check the translation's licence terms before a public store release and keep this credit.
 - Remaining dhikr translations were written for this app from standard Hisn al-Muslim wording; have a scholar review them before release.
+
+## Offline Quran recognition engine
+- Models: `Abdou/quran-asr-small` and `Abdou/quran-asr-tiny` (MIT licence), Zipformer CTC models fine-tuned for Quran recitation. Training data and benchmark credits are on their Hugging Face pages; keep this credit in the app's About screen.
+- Runtime: sherpa-onnx (Apache-2.0) by the k2-fsa / Next-gen Kaldi team, with ONNX Runtime (MIT).
