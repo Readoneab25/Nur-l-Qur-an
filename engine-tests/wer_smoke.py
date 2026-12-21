@@ -36,7 +36,7 @@ for rname in RECITERS:
                 open(mp3, "wb").write(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "nur-l-quran-ci"}), timeout=60).read())
                 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mp3, "-ac", "1", "-ar", "16000", wav], check=True)
             except Exception as e:
-                rows.append((rname, s, a, "skipped: " + str(e)[:40])); continue
+                rows.append((rname, s, a, "skipped: " + str(e)[:80])); print("SKIPPED", rname, s, a, e, file=sys.stderr); continue
             x, sr = sf.read(wav, dtype="float32")
             st = rec.create_stream(); st.accept_waveform(sr, x); rec.decode_stream(st)
             hyp = skel(st.result.text); r = skel(ref[(s, a)])
