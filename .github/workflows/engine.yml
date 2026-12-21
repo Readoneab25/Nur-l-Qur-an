@@ -37,6 +37,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - name: Install ffmpeg (not preinstalled on the runner any more)
+        run: sudo apt-get update -y && sudo apt-get install -y ffmpeg
       - run: pip install sherpa-onnx numpy soundfile
       - name: Verify model files (checksums, revision, licence)
         run: python scripts/verify-model.py | tee verify.txt
