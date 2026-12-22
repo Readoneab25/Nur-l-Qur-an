@@ -24,7 +24,7 @@ final class QuranAsrEngine {
     }
 
     static final int RATE = 16000;
-    static final int HOP_MS = 150;          // decode every 150 ms while speaking (fast feedback)
+    static final int HOP_MS = 80;           // decode every ~80 ms while speaking (letters appear as they are said)
     static final float WINDOW_SEC = 8f;     // decode at most the last 8 seconds
     static final float PREROLL_SEC = 0.35f; // keep a little audio from before speech starts
     static final int HANGOVER_MS = 700;     // silence needed to end an utterance
@@ -39,6 +39,8 @@ final class QuranAsrEngine {
     // ring buffer of the last 30 s of audio, addressed by absolute sample index
     private final float[] ring = new float[RATE * 30];
     private long written = 0;
+    // one flag per 20 ms frame: was there real speech energy? Used to throw away "words" that were only noise.
+    private final boolean[] voicedRing = new boolean[30 * 50 + 50];
     // debug counters
     volatile long lastDecodeMs = 0, decodes = 0;
 
@@ -97,7 +99,7 @@ final class QuranAsrEngine {
 
         short[] frame = new short[RATE / 50];           // 20 ms
         float noise = 0.003f;                           // adaptive noise floor
-        boolean speaking = false; long silenceMs = 0, sinceDecode = 0, speechStart = 0, levelClock = 0;
+        boolean speaking = false; long silenceMs = 0, sinceDecode = 0, speechStart = 0, levelClock = 0; int voicedRun = 0;
         int failures = 0;
 
         while (running) {
@@ -121,21 +123,24 @@ final class QuranAsrEngine {
 
             // adaptive noise floor: follow quiet frames slowly, never above speech
             if (rms < noise * 1.5f) noise = noise * 0.98f + rms * 0.02f; else if (!speaking) noise = Math.min(noise * 1.002f, 0.05f);
-            boolean voice = rms > Math.max(noise * 3f, 0.012f);
+            boolean voice = rms > Math.max(noise * 4f, 0.015f);
+            voicedRing[(int) (((written - n) / 320) % voicedRing.length)] = voice;
 
             long now = System.currentTimeMillis();
             if (now - levelClock > 100) { listener.onLevel(Math.min(1f, rms * 8f)); levelClock = now; }
 
+            voicedRun = voice ? voicedRun + 1 : 0;
             if (voice) {
-                if (!speaking) { speaking = true; speechStart = Math.max(0, written - n - (long) (PREROLL_SEC * RATE)); sinceDecode = HOP_MS; }
-                silenceMs = 0;
+                if (!speaking && voicedRun >= 3) { speaking = true; speechStart = Math.max(0, written - n - (long) (PREROLL_SEC * RATE) - 2L * 320); sinceDecode = HOP_MS; }
+                if (speaking) silenceMs = 0;
             } else if (speaking) {
                 silenceMs += 20;
             }
             if (!speaking) continue;
             sinceDecode += 20;
             boolean ended = silenceMs >= HANGOVER_MS;
-            if (sinceDecode >= HOP_MS || ended) {
+            int hop = Math.max(HOP_MS, (int) (lastDecodeMs * 11 / 10) / 20 * 20);   // never decode faster than the phone can keep up
+            if (sinceDecode >= hop || ended) {
                 sinceDecode = 0;
                 try {
                     decode(speechStart, ended);
@@ -173,11 +178,26 @@ final class QuranAsrEngine {
             st.acceptWaveform(pcm, RATE);
             recognizer.decode(st);
             OfflineRecognizerResult r = recognizer.getResult(st);
-            hyp = WordSegmenter.segment(r.getTokens(), r.getTimestamps(), start / (float) RATE, len / (float) RATE);
+            hyp = voicedOnly(WordSegmenter.segment(r.getTokens(), r.getTimestamps(), start / (float) RATE, len / (float) RATE));
         } finally { st.release(); }
         lastDecodeMs = (System.nanoTime() - t0) / 1_000_000L; decodes++;
         List<AsrWord> now = stabilizer.update(hyp, flush);
         listener.onWords(now, stabilizer.pending(), flush);
+    }
+
+    /** Drops words whose time span is mostly silence/noise: the model can invent letters from background hiss. */
+    private List<AsrWord> voicedOnly(List<AsrWord> in) {
+        java.util.ArrayList<AsrWord> out = new java.util.ArrayList<>();
+        for (AsrWord w : in) {
+            int f0 = (int) Math.floor(w.start * 50f), f1 = (int) Math.ceil(w.end * 50f);
+            int total = 0, voiced = 0;
+            for (int f = f0; f < f1; f++) {
+                if (f < 0 || (long) f * 320 >= written || (long) f * 320 < written - ring.length) { voiced++; total++; continue; }
+                total++; if (voicedRing[f % voicedRing.length]) voiced++;
+            }
+            if (total == 0 || voiced * 2 >= total) out.add(w);
+        }
+        return out;
     }
 
     private void release() { try { if (recognizer != null) recognizer.release(); } catch (Throwable ignored) { } recognizer = null; }
