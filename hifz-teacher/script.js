@@ -175,6 +175,7 @@ function revealHifzCards(show) {
   ["hifzHeardCard", "hifzMushafCard"].forEach(id => { const c = $(id); if (c) c.hidden = !show; });
 }
 function resetProgress() {
+  mistakeView.clear();
   hifzCursor = 0; alerts = 0; mismatchStreak = 0; sameWordAlerts = 0; lastAlertCursor = -1;
   confirmedWords = new Set(); tentativeWords = new Set(); flaggedWords = new Set();
   seg = { index: -1, startCursor: 0 };
@@ -216,16 +217,33 @@ function renderHifz() {
   root.append(frag);
   scrollToCurrentWord();
 }
+function renderSpans(el, items, hideDots) {
+  if (el.childElementCount !== items.length || !el.firstElementChild || !el.firstElementChild.classList.contains("lt")) {
+    el.textContent = ""; items.forEach(() => { const sp = document.createElement("span"); sp.className = "lt"; el.append(sp); });
+  }
+  const kids = el.children;
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k]; kids[k].dataset.s = it.s;
+    const t = (hideDots && it.s === "pend") ? "\u2022" : it.t;
+    if (kids[k].textContent !== t) kids[k].textContent = t;
+  }
+}
+/* words the person pronounced wrongly: index -> { items: what was heard, level: 1 near miss / 2 clear mistake } */
+const mistakeView = new Map();
+function clearMistake(i) { if (mistakeView.delete(i)) { flaggedWords.delete(i); tentativeWords.delete(i); } }
 function paintWord(i) {
   const el = wordEls[i], w = hifzWords[i]; if (!el || !w) return;
-  const flagged = flaggedWords.has(i), tent = tentativeWords.has(i), done = i < hifzCursor;
+  const mv = mistakeView.get(i);
+  const flagged = flaggedWords.has(i) || (!!mv && mv.level === 2), tent = tentativeWords.has(i) || (!!mv && mv.level === 1), done = i < hifzCursor;
   el.classList.toggle("flagged", flagged);
-  el.classList.toggle("tentative", !flagged && tent && done);
+  el.classList.toggle("tentative", !flagged && tent && (done || !!mv));
   el.classList.toggle("confirmed", done && !flagged && !tent);
   el.classList.toggle("expected", i === hifzCursor);
+  el.classList.toggle("mistake", !!mv);
+  if (mv) { renderSpans(el, mv.items, false); return; }   /* show what was actually said, not the correct word */
   const show = !$("hideText").checked || done;
   const text = show ? w.text : "•••";
-  if (el.textContent !== text) el.textContent = text;
+  if (el.textContent !== text || el.firstElementChild) { if (el.firstElementChild) el.textContent = ""; if (el.textContent !== text) el.textContent = text; }
 }
 function paintRange(lo, hi) { for (let i = Math.max(0, lo); i <= Math.min(hi, hifzWords.length - 1); i++) paintWord(i); scrollToCurrentWord(); }
 /* ----- live letter-by-letter feedback on the word being recited (Quran engine only) ----- */
@@ -238,18 +256,13 @@ function clearLetters() {
 function showLetters(heard, i) {
   if (!(window.NurQuranEngine && NurQuranEngine.active()) || !heard) { clearLetters(); return; }
   if (i === undefined) i = hifzCursor;
-  if (i < 0 || i >= hifzWords.length) { clearLetters(); return; }
+  if (i < 0 || i >= hifzWords.length || mistakeView.has(i)) { return; }
   const el = wordEls[i], w = hifzWords[i]; if (!el || !w) return;
   const r = M.liveLetters(heard, w.text);
   if (r.matched === 0 || r.wrong > Math.max(2, Math.ceil(r.total / 2))) { clearLetters(); return; }   /* not this word */
-  const hide = $("hideText").checked && i >= hifzCursor;      /* memorising: letters not yet said stay hidden */
-  if (letterIdx !== i || !el.firstElementChild) {
-    if (letterIdx !== i) clearLetters();
-    el.textContent = ""; r.clusters.forEach(() => { const sp = document.createElement("span"); sp.className = "lt"; el.append(sp); });
-    letterIdx = i;
-  }
-  const kids = el.children;
-  for (let k = 0; k < kids.length && k < r.states.length; k++) { kids[k].dataset.s = r.states[k]; const t = (hide && r.states[k] === "pend") ? "\u2022" : r.clusters[k]; if (kids[k].textContent !== t) kids[k].textContent = t; }
+  if (letterIdx !== i) clearLetters();
+  letterIdx = i;
+  renderSpans(el, r.display, $("hideText").checked && i >= hifzCursor);   /* memorising: letters not yet said stay hidden */
 }
 /* Quran engine: a settled word that is close to the expected word but not equal is a mispronunciation. Mark it at once
    (amber for one letter off, red for more) and move on, so the person never has to wait or repeat. */
@@ -258,11 +271,15 @@ function markMistake(m) {
   const i = hifzCursor; if (i >= hifzWords.length) return false;
   const r = M.liveLetters(m.tokens[0], hifzWords[i].text);
   const sim = r.total ? (r.total - r.wrong) / r.total : 0;
-  if (r.total < 2 || sim < 0.5 || r.matched < 2) return false;               /* too different: not an attempt at this word */
-  (r.wrong >= 2 || sim < 0.7 ? flaggedWords : tentativeWords).add(i);
-  confirmedWords.delete(i); hifzCursor = i + 1; mismatchStreak = 0;
-  paintRange(i - 1, i + 1); updateHifzProgress();
-  try { if (navigator.vibrate && $("vibrationToggle").checked) navigator.vibrate(r.wrong >= 2 ? [120, 60, 120] : 90); } catch (_) {}
+  if (r.total < 2 || sim < 0.5 || r.matched < 2 || r.wrong === 0) return false;   /* too different: not an attempt at this word */
+  const level = (r.wrong >= 2 || sim < 0.7) ? 2 : 1;
+  confirmedWords.delete(i);
+  mistakeView.set(i, { items: r.display.filter(d => d.s !== "pend"), level });
+  if (level === 2) flaggedWords.add(i); else tentativeWords.add(i);
+  mismatchStreak = 0; alerts++;                       /* the cursor stays on this word: say it again to clear it */
+  paintWord(i); updateHifzProgress(); vibrateMistake();
+  safeText($("listenState"), "MISTAKE");
+  safeText($("hifzStatus"), "You said “" + m.tokens[0] + "”. The word is shown as you pronounced it. Say it again correctly to continue.");
   return true;
 }
 function letterHook(m, isFinal) {
@@ -385,6 +402,7 @@ function handleResult(alts, isFinal, index) {
   if (!m) return;
   safeText($("heardText"), m.text + (isFinal ? "" : " …"));
   if (m.matched.length) {
+    for (const x of m.matched) if (x.quality === 2) clearMistake(x.index);
     applyAlignment(m, isFinal); letterHook(m, isFinal);
     if (isFinal) { if (m.leftover >= 2) registerMismatch(m); else mismatchStreak = 0; }
     if (isFinal) sameWordAlerts = m.leftover >= 2 ? sameWordAlerts : 0;
@@ -397,6 +415,7 @@ function handleResult(alts, isFinal, index) {
 
 /* ---------- hifz: moving manually ---------- */
 function jumpTo(i) {
+  mistakeView.clear();
   if (!hifzWords.length) return;
   i = Math.max(0, Math.min(hifzWords.length, i));
   hifzCursor = i; mismatchStreak = 0; sameWordAlerts = 0;

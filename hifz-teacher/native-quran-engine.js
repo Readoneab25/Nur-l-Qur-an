@@ -27,6 +27,13 @@
         this._subs.push(await P.addListener("state", d => this._onState(d)));
         this._subs.push(await P.addListener("level", d => { try { document.dispatchEvent(new CustomEvent("nurmiclevel", { detail: d.value })); } catch (_) {} }));
         await P.start({ id: m.id });
+        this._speed = setInterval(async () => {
+          try {
+            const d = await P.getDebug(); let el = document.getElementById("engSpeed");
+            if (!el) { const h = document.getElementById("heardText"); if (!h) return; el = document.createElement("small"); el.id = "engSpeed"; h.insertAdjacentElement("afterend", el); }
+            el.textContent = d.running ? "ENGINE " + d.lastDecodeMs + " ms per update" : "";
+          } catch (_) {}
+        }, 1000);
         if (this.onstart) this.onstart(); if (this.onaudiostart) this.onaudiostart();
       } catch (e) {
         const msg = String((e && (e.code || e.message)) || e);
@@ -52,7 +59,7 @@
       if (!d || !this._want) return;
       if (d.state === "error") this._fail(/microphone/.test(d.reason) ? "audio-capture" : "service-not-allowed");
     }
-    _cleanup() { this._subs.forEach(s => { try { s.remove(); } catch (_) {} }); this._subs = []; }
+    _cleanup() { clearInterval(this._speed); const e = document.getElementById("engSpeed"); if (e) e.textContent = ""; this._subs.forEach(s => { try { s.remove(); } catch (_) {} }); this._subs = []; }
     _fail(code) { this._want = false; this._cleanup(); try { P.stop(); } catch (_) {} document.dispatchEvent(new CustomEvent("nurengineerror", { detail: code })); if (this.onerror) this.onerror({ error: code }); if (this.onend) this.onend(); }
     stop() { if (!this._want) return; this._want = false; try { P.stop(); } catch (_) {} this._cleanup(); if (this.onend) setTimeout(() => this.onend(), 150); }
     abort() { this.stop(); }
@@ -83,7 +90,7 @@
     const m = model(); if (!m) throw new Error("no model");
     if (!pinned(m)) throw new Error("This engine is not verified yet, so it cannot be installed.");
     const sub = await P.addListener("downloadProgress", d => onProgress && onProgress(d));
-    try { await P.downloadModel({ manifest: m, allowMobile: true }); } finally { try { sub.remove(); } catch (_) {} }
+    try { await P.downloadModel({ manifest: m, allowMobile: false }); } finally { try { sub.remove(); } catch (_) {} }
     ls.set(MODEL_KEY, m.id); await refresh();
   }
   async function remove() { const m = model(); if (m) await P.deleteModel({ id: m.id }); ls.set(MODE_KEY, "android"); await refresh(); }
@@ -93,7 +100,7 @@
   function renderUi(note) {
     if (!ui) return;
     const m = model(), on = active();
-    ui.select.value = on ? "quran" : "android";
+    ui.select.value = on ? "quran" : "android"; if (ui.model && m) ui.model.value = m.id;
     ui.select.disabled = !(status.installed && status.supported && pinned(m));
     let line;
     if (!status.supported) line = "Not available on this phone (needs a 64-bit processor).";
@@ -109,10 +116,14 @@
     const anchor = $("permGroup"); if (!anchor || $("engineGroup")) return;
     const g = document.createElement("div"); g.className = "group"; g.id = "engineGroup";
     g.innerHTML = '<label class="row"><span>Recognition engine<small id="engineStatus">Checking\u2026</small></span><select id="engineSelect"><option value="android">Android speech</option><option value="quran">Quran engine (offline)</option></select></label>' +
+      '<label class="row"><span>Engine size<small>Lite is the fastest. Standard is more accurate.</small></span><select id="engineModel"></select></label>' +
       '<button class="row" id="engineDownload" type="button" hidden><span>Download the Quran engine</span></button>' +
       '<button class="row" id="engineDelete" type="button" hidden><span>Remove the Quran engine</span></button>';
     anchor.before(g);
-    ui = { select: $("engineSelect"), status: $("engineStatus"), dl: $("engineDownload"), rm: $("engineDelete") };
+    ui = { select: $("engineSelect"), status: $("engineStatus"), dl: $("engineDownload"), rm: $("engineDelete"), model: $("engineModel") };
+    (manifest.models || []).forEach(mm => { const o = document.createElement("option"); o.value = mm.id; o.textContent = (mm.id.indexOf("tiny") >= 0 ? "Lite" : "Standard") + " (" + mm.sizeMb + " MB)"; ui.model.append(o); });
+    ui.model.value = (model() || {}).id || "";
+    ui.model.addEventListener("change", async () => { ls.set(MODEL_KEY, ui.model.value); if (active()) { ls.set(MODE_KEY, "android"); } await refresh(); renderUi(); });
     ui.select.addEventListener("change", () => { ls.set(MODE_KEY, ui.select.value); applyMode(); renderUi(); });
     ui.dl.addEventListener("click", async () => {
       ui.dl.disabled = true;

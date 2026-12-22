@@ -168,37 +168,61 @@
   /* Where in the Surah does this heard phrase start? Used for rolling audio windows,
      where the phrase can begin anywhere near the current position. */
 
-  /* Live letter feedback for the word being recited. Compares the letters heard so far with the expected word and
-     says, per letter group of the printed word, whether it is right, wrong or not yet reached. Silent groups
-     (alef, hamza, tatweel) take the state of the letter before them. */
+  /* Live letter feedback for the word being recited. Aligns the consonants heard so far with the expected word and returns
+     what to SHOW: letters that were said right keep their printed form (with vowel marks), a letter that was said wrong is
+     replaced by the letter that was actually heard, a letter that was left out stays but is struck through, and an extra
+     heard letter is added in place. Silent groups (alef, hamza, tatweel) follow the letter before them. */
   function liveLetters(heardWord, wordText) {
     const clusters = String(wordText || "").match(/\P{M}\p{M}*/gu) || [];
     const cons = s => norm(s).replace(/ة/g, "ه").replace(/[اء]/g, "");   /* consonants only */
-    const E = [];                                   /* expected consonants, each pointing at its printed group */
+    const E = [];
     clusters.forEach((c, i) => { for (const ch of cons(c)) E.push({ ch, cluster: i }); });
     const H = Array.from(cons(heardWord || ""));
-    const n = H.length, m = E.length;
-    const D = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    const n = H.length, mm = E.length;
+    const D = Array.from({ length: n + 1 }, () => new Array(mm + 1).fill(0));
     for (let i = 0; i <= n; i++) D[i][0] = i;
-    for (let j = 0; j <= m; j++) D[0][j] = j;
-    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+    for (let j = 0; j <= mm; j++) D[0][j] = j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= mm; j++)
       D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (H[i - 1] === E[j - 1].ch ? 0 : 1));
-    let bj = 0, bc = Infinity;                      /* free end in the expected word: the person may not have finished it */
-    for (let j = 0; j <= m; j++) { const c = D[n][j] + 0.001 * Math.abs(j - n); if (c < bc) { bc = c; bj = j; } }
-    const st = new Array(m).fill("pend");
-    let i = n, j = bj;
-    while (j > 0) {
-      if (i > 0 && D[i][j] === D[i - 1][j - 1] + (H[i - 1] === E[j - 1].ch ? 0 : 1)) { st[j - 1] = H[i - 1] === E[j - 1].ch ? "ok" : "bad"; i--; j--; }
-      else if (D[i][j] === D[i][j - 1] + 1) { st[j - 1] = "bad"; j--; }          /* expected letter not heard */
-      else if (i > 0) i--;                                                    /* extra heard letter: ignore */
-      else break;
+    let bj = 0, bc = Infinity;                      /* free end: the person may not have finished the word */
+    for (let j = 0; j <= mm; j++) { const c = D[n][j] + 0.001 * Math.abs(j - n); if (c < bc) { bc = c; bj = j; } }
+    const ops = []; let i = n, j = bj;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + (H[i - 1] === E[j - 1].ch ? 0 : 1)) { ops.push({ t: H[i - 1] === E[j - 1].ch ? "match" : "sub", hi: i - 1, ej: j - 1 }); i--; j--; }
+      else if (j > 0 && D[i][j] === D[i][j - 1] + 1) { ops.push({ t: "del", ej: j - 1 }); j--; }
+      else { ops.push({ t: "ins", hi: i - 1 }); i--; }
     }
-    const out = clusters.map(() => "pend"); const seen = new Array(clusters.length).fill(false);
-    E.forEach((e, k) => { const prev = seen[e.cluster] ? out[e.cluster] : null; seen[e.cluster] = true; out[e.cluster] = (prev === "bad" || st[k] === "bad") ? "bad" : (prev === "ok" && st[k] === "pend" ? "ok" : st[k]); });
-    let last = "pend";                              /* silent groups follow the letter before them (a leading one follows the first letter) */
-    for (let k = 0; k < out.length; k++) if (seen[k]) { last = out[k] === "bad" ? "pend" : out[k]; break; }
-    for (let k = 0; k < out.length; k++) { if (seen[k]) last = out[k]; else out[k] = last === "bad" ? "pend" : last; }
-    return { clusters, states: out, matched: bj, total: m, wrong: st.filter(x => x === "bad").length };
+    ops.reverse();
+    const display = [], seen = new Array(clusters.length).fill(false);
+    let nextC = 0, prevState = "pend", wrong = 0;
+    const hasLetter = clusters.map(c => cons(c).length > 0);
+    const flushSilent = upto => {
+      while (nextC < upto) {
+        if (!seen[nextC]) {
+          /* a group with its own letter that was not reached yet is pending; a silent group follows the letter before it */
+          const s = hasLetter[nextC] ? "pend" : (prevState === "ok" ? "ok" : "pend");
+          display.push({ t: clusters[nextC], s, c: nextC });
+          if (hasLetter[nextC]) prevState = "pend";
+        }
+        nextC++;
+      }
+    };
+    for (const op of ops) {
+      if (op.t === "ins") { display.push({ t: H[op.hi], s: "extra" }); wrong++; prevState = "bad"; continue; }
+      const c = E[op.ej].cluster;
+      if (seen[c]) {                                 /* second consonant of the same printed group */
+        display.push({ t: op.t === "sub" ? H[op.hi] : E[op.ej].ch, s: op.t === "match" ? "ok" : op.t === "del" ? "miss" : "bad" });
+        if (op.t !== "match") wrong++; continue;
+      }
+      flushSilent(c); seen[c] = true; nextC = c + 1;
+      if (op.t === "match") { display.push({ t: clusters[c], s: "ok", c }); prevState = "ok"; }
+      else if (op.t === "sub") { display.push({ t: H[op.hi], s: "bad", c }); prevState = "bad"; wrong++; }
+      else { display.push({ t: clusters[c], s: "miss", c }); prevState = "miss"; wrong++; }
+    }
+    flushSilent(clusters.length);
+    /* per printed group state, for callers that only need colours */
+    const states = clusters.map((_, c) => { const it = display.find(d => d.c === c); return it ? (it.s === "miss" ? "bad" : it.s) : "pend"; });
+    return { clusters, states, display, matched: bj, total: mm, wrong };
   }
   function locate(rawTokens, words, cursor, mode) {
     mode = mode || "balanced";

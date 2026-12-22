@@ -479,3 +479,10 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 .light-gfx .ambient{display:none!important}
 .light-gfx *,.light-gfx *::before,.light-gfx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .light-gfx .eq i,.light-gfx [class*="blur"]{filter:none!important}
+
+.mushaf-word .lt[data-s="miss"]{color:var(--bad);text-decoration:line-through;opacity:.75}
+.mushaf-word .lt[data-s="extra"]{color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:7px}
+.mushaf-word.mistake{background:rgba(255,69,58,.10);border-radius:10px}
+.mushaf-word.mistake.tentative{background:rgba(255,159,10,.12)}
+.mushaf-word.mistake.tentative .lt[data-s="bad"],.mushaf-word.mistake.tentative .lt[data-s="extra"]{color:var(--warn);text-decoration-color:var(--warn)}
+#engSpeed{display:block;margin-top:4px;font:600 10px var(--mono);letter-spacing:.06em;color:var(--faint)}
