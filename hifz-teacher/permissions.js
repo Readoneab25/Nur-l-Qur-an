@@ -75,6 +75,25 @@
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+  /* ---- light visuals: less memory, fewer "page stopped" restarts on phones with little RAM ---- */
+  const LIGHT = "nur-light";
+  const lightWanted = () => {
+    let v = null; try { v = localStorage.getItem(LIGHT); } catch (_) {}
+    if (v === "1") return true; if (v === "0") return false;
+    return /(?:^|; )nur_light=1/.test(document.cookie) || !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
+  };
+  const applyLight = () => document.documentElement.classList.toggle("light-gfx", lightWanted());
+  applyLight();
+  function lightRow() {
+    const anchor = $("permGroup"); if (!anchor || $("lightGroup")) return;
+    const g = document.createElement("div"); g.className = "group"; g.id = "lightGroup";
+    g.innerHTML = '<label class="row switch"><span>Light visuals<small>Uses much less memory, so the phone is less likely to close the app. Colours stay the same.</small></span><input id="lightToggle" type="checkbox"></label>';
+    anchor.before(g);
+    const t = $("lightToggle"); t.checked = lightWanted();
+    t.addEventListener("change", () => { try { localStorage.setItem(LIGHT, t.checked ? "1" : "0"); } catch (_) {} applyLight(); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lightRow); else lightRow();
+
   /* the offline Quran engine loads itself here so no other page file has to change */
   try { const s = document.createElement("script"); s.src = "./native-quran-engine.js?v=1"; s.defer = true; document.head.appendChild(s); } catch (_) {}
   root.NurPermissions = { refresh, allowAll };

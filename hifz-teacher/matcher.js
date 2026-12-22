@@ -167,6 +167,39 @@
 
   /* Where in the Surah does this heard phrase start? Used for rolling audio windows,
      where the phrase can begin anywhere near the current position. */
+
+  /* Live letter feedback for the word being recited. Compares the letters heard so far with the expected word and
+     says, per letter group of the printed word, whether it is right, wrong or not yet reached. Silent groups
+     (alef, hamza, tatweel) take the state of the letter before them. */
+  function liveLetters(heardWord, wordText) {
+    const clusters = String(wordText || "").match(/\P{M}\p{M}*/gu) || [];
+    const cons = s => norm(s).replace(/ة/g, "ه").replace(/[اء]/g, "");   /* consonants only */
+    const E = [];                                   /* expected consonants, each pointing at its printed group */
+    clusters.forEach((c, i) => { for (const ch of cons(c)) E.push({ ch, cluster: i }); });
+    const H = Array.from(cons(heardWord || ""));
+    const n = H.length, m = E.length;
+    const D = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = 0; i <= n; i++) D[i][0] = i;
+    for (let j = 0; j <= m; j++) D[0][j] = j;
+    for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++)
+      D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + (H[i - 1] === E[j - 1].ch ? 0 : 1));
+    let bj = 0, bc = Infinity;                      /* free end in the expected word: the person may not have finished it */
+    for (let j = 0; j <= m; j++) { const c = D[n][j] + 0.001 * Math.abs(j - n); if (c < bc) { bc = c; bj = j; } }
+    const st = new Array(m).fill("pend");
+    let i = n, j = bj;
+    while (j > 0) {
+      if (i > 0 && D[i][j] === D[i - 1][j - 1] + (H[i - 1] === E[j - 1].ch ? 0 : 1)) { st[j - 1] = H[i - 1] === E[j - 1].ch ? "ok" : "bad"; i--; j--; }
+      else if (D[i][j] === D[i][j - 1] + 1) { st[j - 1] = "bad"; j--; }          /* expected letter not heard */
+      else if (i > 0) i--;                                                    /* extra heard letter: ignore */
+      else break;
+    }
+    const out = clusters.map(() => "pend"); const seen = new Array(clusters.length).fill(false);
+    E.forEach((e, k) => { const prev = seen[e.cluster] ? out[e.cluster] : null; seen[e.cluster] = true; out[e.cluster] = (prev === "bad" || st[k] === "bad") ? "bad" : (prev === "ok" && st[k] === "pend" ? "ok" : st[k]); });
+    let last = "pend";                              /* silent groups follow the letter before them (a leading one follows the first letter) */
+    for (let k = 0; k < out.length; k++) if (seen[k]) { last = out[k] === "bad" ? "pend" : out[k]; break; }
+    for (let k = 0; k < out.length; k++) { if (seen[k]) last = out[k]; else out[k] = last === "bad" ? "pend" : last; }
+    return { clusters, states: out, matched: bj, total: m, wrong: st.filter(x => x === "bad").length };
+  }
   function locate(rawTokens, words, cursor, mode) {
     mode = mode || "balanced";
     const tokens = rawTokens.slice(0, 6).map(prepToken);
@@ -184,6 +217,6 @@
     return best;
   }
 
-  const api = { norm, skeleton, phonetic, prepWord, tokenize, wordLevel, align, locate };
+  const api = { liveLetters, norm, skeleton, phonetic, prepWord, tokenize, wordLevel, align, locate };
   if (typeof module === "object" && module.exports) module.exports = api; else root.HifzMatcher = api;
 })(typeof window !== "undefined" ? window : globalThis);

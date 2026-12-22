@@ -33,20 +33,20 @@
         this._fail(/permission/.test(msg) ? "not-allowed" : /not_installed/.test(msg) ? "service-not-allowed" : "audio-capture");
       }
     }
-    _emit(final) {
-      const text = this._words.join(" ");
+    _put(text, final) {
       if (!text) return;
       const alt = [{ transcript: text, confidence: 0.9 }]; alt.isFinal = !!final;
       this._segs[this._cur] = alt;
       if (this.onresult) this.onresult({ resultIndex: this._cur, results: this._segs });
     }
+    /* Each batch of words that has settled becomes its own final result straight away (so a wrong or missing word turns red
+       within a fraction of a second), and the words still being decoded are sent as one live interim result. */
     _onWords(d) {
       if (!this._want || !d) return;
-      (d.committed || []).forEach(w => this._words.push(w.w));
-      const pend = (d.pending || []).map(w => w.w);
-      const keep = this._words; this._words = keep.concat(pend);
-      if (d.flushed) { this._emit(true); this._cur++; this._words = []; }
-      else { this._emit(false); this._words = keep; }
+      const done = (d.committed || []).map(w => w.w).join(" ");
+      if (done) { this._put(done, true); this._cur++; }
+      const tail = (d.pending || []).map(w => w.w).join(" ");
+      if (tail) this._put(tail, false);
     }
     _onState(d) {
       if (!d || !this._want) return;

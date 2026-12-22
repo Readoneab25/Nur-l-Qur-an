@@ -42,7 +42,7 @@ function safeText(el, value) {
   el.textContent = t;
   const m = MIRROR[el.id]; if (m) { const mt = document.getElementById(m); if (mt) mt.textContent = t; }
 }
-function matchMode() { const s = $("matchMode"); return (s && s.value) || "balanced"; }
+function matchMode() { if (window.NurQuranEngine && NurQuranEngine.active()) return "strict"; const s = $("matchMode"); return (s && s.value) || "balanced"; }
 
 /* ---------- navigation ---------- */
 const PAGE_KEYS = { homePage: "home", hifzPage: "hifz", readPage: "read", audioPage: "listen", morePage: "more", prayerPage: "prayer", qiblaPage: "qibla", azkarPage: "azkar", tasbihPage: "tasbih", namesPage: "names" };
@@ -228,7 +228,49 @@ function paintWord(i) {
   if (el.textContent !== text) el.textContent = text;
 }
 function paintRange(lo, hi) { for (let i = Math.max(0, lo); i <= Math.min(hi, hifzWords.length - 1); i++) paintWord(i); scrollToCurrentWord(); }
-function paintAll() { for (let i = 0; i < hifzWords.length; i++) paintWord(i); scrollToCurrentWord(); syncDock(); }
+/* ----- live letter-by-letter feedback on the word being recited (Quran engine only) ----- */
+let letterIdx = -1;
+function clearLetters() {
+  if (letterIdx < 0) return;
+  const el = wordEls[letterIdx]; const i = letterIdx; letterIdx = -1;
+  if (el && el.firstElementChild) { el.textContent = ""; paintWord(i); }
+}
+function showLetters(heard, i) {
+  if (!(window.NurQuranEngine && NurQuranEngine.active()) || !heard) { clearLetters(); return; }
+  if (i === undefined) i = hifzCursor;
+  if (i < 0 || i >= hifzWords.length) { clearLetters(); return; }
+  const el = wordEls[i], w = hifzWords[i]; if (!el || !w) return;
+  const r = M.liveLetters(heard, w.text);
+  if (r.matched === 0 || r.wrong > Math.max(2, Math.ceil(r.total / 2))) { clearLetters(); return; }   /* not this word */
+  const hide = $("hideText").checked && i >= hifzCursor;      /* memorising: letters not yet said stay hidden */
+  if (letterIdx !== i || !el.firstElementChild) {
+    if (letterIdx !== i) clearLetters();
+    el.textContent = ""; r.clusters.forEach(() => { const sp = document.createElement("span"); sp.className = "lt"; el.append(sp); });
+    letterIdx = i;
+  }
+  const kids = el.children;
+  for (let k = 0; k < kids.length && k < r.states.length; k++) { kids[k].dataset.s = r.states[k]; const t = (hide && r.states[k] === "pend") ? "\u2022" : r.clusters[k]; if (kids[k].textContent !== t) kids[k].textContent = t; }
+}
+/* Quran engine: a settled word that is close to the expected word but not equal is a mispronunciation. Mark it at once
+   (amber for one letter off, red for more) and move on, so the person never has to wait or repeat. */
+function markMistake(m) {
+  if (!(window.NurQuranEngine && NurQuranEngine.active()) || !m.tokens || !m.tokens.length) return false;
+  const i = hifzCursor; if (i >= hifzWords.length) return false;
+  const r = M.liveLetters(m.tokens[0], hifzWords[i].text);
+  const sim = r.total ? (r.total - r.wrong) / r.total : 0;
+  if (r.total < 2 || sim < 0.5 || r.matched < 2) return false;               /* too different: not an attempt at this word */
+  (r.wrong >= 2 || sim < 0.7 ? flaggedWords : tentativeWords).add(i);
+  confirmedWords.delete(i); hifzCursor = i + 1; mismatchStreak = 0;
+  paintRange(i - 1, i + 1); updateHifzProgress();
+  try { if (navigator.vibrate && $("vibrationToggle").checked) navigator.vibrate(r.wrong >= 2 ? [120, 60, 120] : 90); } catch (_) {}
+  return true;
+}
+function letterHook(m, isFinal) {
+  if (isFinal || !m.tokens || !m.tokens.length) { clearLetters(); return; }
+  const last = m.tokens[m.tokens.length - 1], lm = m.matched[m.matched.length - 1];
+  showLetters(last, (lm && lm.heard === last && lm.quality === 2) ? lm.index : hifzCursor);
+}
+function paintAll() { clearLetters(); for (let i = 0; i < hifzWords.length; i++) paintWord(i); scrollToCurrentWord(); syncDock(); }
 function scrollToCurrentWord() {
   if (!$("autoScroll").checked || !listening || scrollFrame) return;
   scrollFrame = requestAnimationFrame(() => {
@@ -343,11 +385,13 @@ function handleResult(alts, isFinal, index) {
   if (!m) return;
   safeText($("heardText"), m.text + (isFinal ? "" : " …"));
   if (m.matched.length) {
-    applyAlignment(m, isFinal);
+    applyAlignment(m, isFinal); letterHook(m, isFinal);
     if (isFinal) { if (m.leftover >= 2) registerMismatch(m); else mismatchStreak = 0; }
     if (isFinal) sameWordAlerts = m.leftover >= 2 ? sameWordAlerts : 0;
     return;
   }
+  if (isFinal && markMistake(m)) { clearLetters(); return; }
+  letterHook(m, isFinal);
   if (isFinal) registerMismatch(m);
 }
 
@@ -523,8 +567,9 @@ function startListening() {
   if (listening) { stopListening(); return; }
   if (!hifzWords.length) return;
   const useQuran = $("engineMode") && $("engineMode").value === "quran" && !inWebView(); /* the in-page Quran model can run the phone out of memory inside the app, so the app uses Android recognition */
-  if (!useQuran && !gateOk && cache.get("gateOff") !== "1") { openSheet($("gateSheet")); return; }
-  if (!useQuran && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by the speech-recognition service. Reconnect and try again."); return; }
+  const nativeQ = !!(window.NurQuranEngine && NurQuranEngine.active());   /* the offline Quran engine in the app */
+  if (!useQuran && !nativeQ && !gateOk && cache.get("gateOff") !== "1") { openSheet($("gateSheet")); return; }
+  if (!useQuran && !nativeQ && !navigator.onLine) { safeText($("hifzStatus"), "Internet is required by the speech-recognition service. Reconnect and try again."); return; }
   audioEl.pause();
   revealHifzCards(true);
   if (window.Ambience) { try { Ambience.apply([], false); } catch (_) {} }
@@ -1369,4 +1414,4 @@ async function prefetchQuranText() {
   }
   if (ok) cache.set("prefetch-v1", "done");
 }
-window.addEventListener("load", () => setTimeout(() => { prefetchQuranText().catch(() => {}); }, 12000));
+window.addEventListener("load", () => setTimeout(() => { prefetchQuranText().catch(() => {}); }, (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) ? 4000 : 12000));

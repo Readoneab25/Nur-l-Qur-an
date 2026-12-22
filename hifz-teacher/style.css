@@ -470,3 +470,12 @@ body.is-playing .ambient.reactive{opacity:calc(.42 + var(--energy,0) * .58)}
 :root[data-theme="light"] .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}
 :root[data-theme="light"] .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}
 @media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .perm-state.ok{background:rgba(10,107,63,.14);color:#0a6b3f}:root:not([data-theme="dark"]) .perm-state.warn{background:rgba(138,82,0,.14);color:#8a5200}}
+
+/* live letter feedback */
+.mushaf-word .lt[data-s="ok"]{color:var(--ok)}
+.mushaf-word .lt[data-s="bad"]{color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:7px}
+
+/* Light visuals: for phones short on memory. Same look and colours, without the large blurred glow layers and glass blur. */
+.light-gfx .ambient{display:none!important}
+.light-gfx *,.light-gfx *::before,.light-gfx *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.light-gfx .eq i,.light-gfx [class*="blur"]{filter:none!important}
