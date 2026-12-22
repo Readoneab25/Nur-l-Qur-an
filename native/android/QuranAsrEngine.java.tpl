@@ -24,7 +24,7 @@ final class QuranAsrEngine {
     }
 
     static final int RATE = 16000;
-    static final int HOP_MS = 300;          // decode every 300 ms while speaking
+    static final int HOP_MS = 150;          // decode every 150 ms while speaking (fast feedback)
     static final float WINDOW_SEC = 8f;     // decode at most the last 8 seconds
     static final float PREROLL_SEC = 0.35f; // keep a little audio from before speech starts
     static final int HANGOVER_MS = 700;     // silence needed to end an utterance
@@ -156,6 +156,12 @@ final class QuranAsrEngine {
         long end = written;
         long start = Math.max(speechStart, end - (long) (WINDOW_SEC * RATE));
         start = Math.max(start, end - (long) (ring.length - RATE));
+        /* Only re-listen to what is not settled yet: start a little before the last committed word. This keeps each
+           decode short (about 1-3 s of audio instead of up to 8 s), so feedback is faster and uses less battery. */
+        if (!flush && stabilizer.committedEnd() > 0f) {
+            long anchor = (long) ((stabilizer.committedEnd() - 0.6f) * RATE);
+            if (anchor > start && end - anchor >= RATE / 2) start = anchor;
+        }
         int len = (int) (end - start);
         if (len < RATE / 5) return;
         float[] pcm = new float[len];

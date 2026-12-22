@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
+import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -33,6 +34,10 @@ public class MainActivity extends BridgeActivity {
             try { sp.edit().putString("trace", Log.getStackTraceString(e)).commit(); } catch (Throwable ignored) { }
             if (previous != null) previous.uncaughtException(t, e);
         });
+        /* After the phone has closed the web view for lack of memory, start in "light visuals" mode (the page reads this cookie). */
+        try {
+            if (!APP_URL.isEmpty() && sp.getBoolean("light", false)) CookieManager.getInstance().setCookie(APP_URL, "nur_light=1; Max-Age=31536000; Path=/; Secure");
+        } catch (Throwable ignored) { }
         registerPlugin(NurFocusPlugin.class);
         registerPlugin(NurAdhanPlugin.class);
         registerPlugin(NurMediaPlugin.class);
@@ -48,6 +53,7 @@ public class MainActivity extends BridgeActivity {
             @Override public boolean onRenderProcessGone(WebView w, RenderProcessGoneDetail d) {
                 final String why = "renderer gone: crashed=" + d.didCrash() + ", priority=" + d.rendererPriorityAtExit();
                 crumb(why);
+                if (!d.didCrash()) sp.edit().putBoolean("light", true).commit();   /* killed for memory, not a bug */
                 runOnUiThread(() -> {
                     if (!sp.getBoolean("retried", false)) {
                         sp.edit().putBoolean("retried", true).commit();
