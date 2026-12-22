@@ -61,3 +61,10 @@
   root.Updates = { check, decide, forced, NOTES };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire); else wire();
 })(typeof window !== "undefined" ? window : globalThis);
+
+/* Load the easier-navigation add-on (no index.html edit needed). */
+if (typeof document !== "undefined" && document.head) {
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "./ui-nav.css";
+  const js = document.createElement("script"); js.src = "./ui-nav.js";
+  document.head.append(css, js);
+}
