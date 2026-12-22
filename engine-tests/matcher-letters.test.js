@@ -37,3 +37,15 @@ test("stop in the middle, repeat the last two words, continue (Al-Insan 76:10-11
     assert.strictEqual(cursor, words.length, mode + ": three segments reach the end");
   }
 });
+
+test("a wrong letter is shown as it was pronounced, not as it is written", () => {
+  const r = M.liveLetters("خلك", "خَلَقَ");
+  assert.strictEqual(r.display.map(d => d.t).join(""), "خَلَك");
+  assert.deepStrictEqual(r.display.map(d => d.s), ["ok", "ok", "bad"]);
+  const x = M.liveLetters("خلنق", "خَلَقَ");                 /* extra letter inserted in place */
+  assert.deepStrictEqual(x.display.map(d => d.s), ["ok", "ok", "extra", "ok"]);
+});
+test("letters not yet said stay pending, and silent letters do not turn green early", () => {
+  assert.deepStrictEqual(M.liveLetters("خ", "خَلَقَ").display.map(d => d.s), ["ok", "pend", "pend"]);
+  assert.deepStrictEqual(M.liveLetters("عبو", "عَبُوسًا").display.map(d => d.s), ["ok", "ok", "ok", "pend", "pend"]);
+});
