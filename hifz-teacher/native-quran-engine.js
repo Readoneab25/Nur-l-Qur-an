@@ -83,7 +83,7 @@
     const m = model(); if (!m) throw new Error("no model");
     if (!pinned(m)) throw new Error("This engine is not verified yet, so it cannot be installed.");
     const sub = await P.addListener("downloadProgress", d => onProgress && onProgress(d));
-    try { await P.downloadModel({ manifest: m, allowMobile: false }); } finally { try { sub.remove(); } catch (_) {} }
+    try { await P.downloadModel({ manifest: m, allowMobile: true }); } finally { try { sub.remove(); } catch (_) {} }
     ls.set(MODEL_KEY, m.id); await refresh();
   }
   async function remove() { const m = model(); if (m) await P.deleteModel({ id: m.id }); ls.set(MODE_KEY, "android"); await refresh(); }
@@ -117,7 +117,7 @@
     ui.dl.addEventListener("click", async () => {
       ui.dl.disabled = true;
       try { await download(d => { const pct = d.total ? Math.round(100 * d.received / d.total) : 0; ui.status.textContent = "Downloading\u2026 " + pct + "%"; }); ls.set(MODE_KEY, "quran"); applyMode(); renderUi(); }
-      catch (e) { const code = String((e && (e.code || e.message)) || e); renderUi(/mobile_data/.test(code) ? "Connect to Wi-Fi to download it." : /hash_mismatch/.test(code) ? "The download failed its safety check and was discarded." : /storage/.test(code) ? "Not enough free space." : /no_hash/.test(code) ? "This engine is not verified yet." : "Download failed. Please try again."); }
+      catch (e) { const code = String((e && (e.code || e.message)) || e); renderUi(/mobile_data/.test(code) ? "This connection does not allow the download. Check your network and try again." : /hash_mismatch/.test(code) ? "The download failed its safety check and was discarded." : /storage/.test(code) ? "Not enough free space." : /no_hash/.test(code) ? "This engine is not verified yet." : "Download failed. Please try again."); }
       ui.dl.disabled = false;
     });
     ui.rm.addEventListener("click", () => { const go = async () => { await remove(); renderUi(); }; if (root.confirmAction) root.confirmAction("Remove the Quran engine?", "You can download it again later.", "Remove", go); else go(); });
