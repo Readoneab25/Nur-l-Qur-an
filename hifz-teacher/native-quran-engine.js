@@ -90,7 +90,7 @@
     const m = model(); if (!m) throw new Error("no model");
     if (!pinned(m)) throw new Error("This engine is not verified yet, so it cannot be installed.");
     const sub = await P.addListener("downloadProgress", d => onProgress && onProgress(d));
-    try { await P.downloadModel({ manifest: m, allowMobile: false }); } finally { try { sub.remove(); } catch (_) {} }
+    try { await P.downloadModel({ manifest: m, allowMobile: true }); } finally { try { sub.remove(); } catch (_) {} }
     ls.set(MODEL_KEY, m.id); await refresh();
   }
   async function remove() { const m = model(); if (m) await P.deleteModel({ id: m.id }); ls.set(MODE_KEY, "android"); await refresh(); }
